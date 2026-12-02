@@ -42,14 +42,30 @@
    const info=Object.keys(infoLabels).filter(k=>content[k]&&k!=='level').map(k=>'<div class="atlas-profile-info-row"><strong>'+infoLabels[k]+'</strong><span>'+esc(content[k])+'</span></div>').join('');
    return (info?'<article class="atlas-profile-card atlas-q-published"><h3>основная информация</h3><div class="atlas-profile-info-list">'+info+'</div></article>':'')+'<div class="atlas-profile-section-stack">'+longKeys.filter(k=>content[k]).map(k=>'<article class="atlas-profile-card atlas-q-published"><h3>'+dossierLabels[k]+'</h3>'+paragraphs(content[k])+'</article>').join('')+'</div>'+(!content.biography?'<p class="atlas-q-mapping-note">Биография не найдена. Обозначь её строкой «биография:» в тексте анкеты.</p>':'');
  }
- function mergeProfile(base,content,documentText){
-   content={...content,...parseQuestionnaire(documentText)};
+ const kinds={
+   student_sport:['студент-спортсмен','estudiantes','student_sport'],
+   student_academic:['студент','estudiantes','student_academic'],
+   staff:['сотрудник академии','castelmara','adult'],
+   trainer:['тренер','entrenadores','adult'],
+   outside:['вне академии','fuera-castelmara','adult'],
+   lyceum:['лицеист','estudiantes','lyceum']
+ };
+ function mergeProfile(base,content,documentText,portrait){
+   const kind=kinds[content.kind],parsed=parseQuestionnaire(documentText);
+   content=kind?{...parsed,...content}:{...content,...parsed};
    const c=JSON.parse(JSON.stringify(base));c.profile=c.profile||{};
    c.profile.overview=c.profile.overview||{};c.profile.overview.mainInfo=c.profile.overview.mainInfo||{};
    c.profile.dossier=c.profile.dossier||{};
    for(const key of [...Object.keys(infoLabels),...longKeys])if(typeof content[key]==='string'&&content[key].trim()){
      if(longKeys.includes(key))c.profile.dossier[key]={text:content[key]};
      else c.profile.overview.mainInfo[key]=content[key];
+   }
+   if(kind){
+     Object.assign(c,{category:kind[1],type:kind[2],name:content.fullName,fullName:content.fullName,
+       originalName:content.originalName||'',cardName:content.originalName||content.fullName,
+       subtitle:[content.course,content.department||content.faculty].filter(Boolean).join(' / '),
+       role:kind[0],status:'active'});
+     if(portrait)Object.assign(c,{image:portrait,avatar:portrait,cardImage:portrait,banner:portrait});
    }
    return c;
  }
@@ -73,9 +89,9 @@
  }
  async function loadViewer(){
    const user=uid(),v=++epoch;viewer={id:user,role:'',characters:[]};if(!user||!client())return;
-   const [p,owns]=await Promise.all([checked(client().from('profiles').select('role').eq('id',user).single()),checked(client().from('character_owners').select('character_id').eq('user_id',user))]);
+   const [p,owns,schema]=await Promise.all([checked(client().from('profiles').select('role').eq('id',user).single()),checked(client().from('character_owners').select('character_id').eq('user_id',user)),client().from('atlas_questionnaire_submissions').select('new_character').limit(0)]);
    const chars=owns.length?await checked(client().from('atlas_character_catalog').select('id,name').in('id',owns.map(o=>o.character_id)).eq('active',true).order('name')):[];
-   if(v!==epoch||user!==uid())return;viewer={id:user,role:p.role,characters:chars};mount();
+   if(v!==epoch||user!==uid())return;viewer={id:user,role:p.role,characters:chars,registration:!schema.error};mount();
  }
  function mount(){
    document.querySelectorAll('[data-q-launch]').forEach(x=>x.remove());if(!uid()||viewer.id!==uid())return;
@@ -89,15 +105,20 @@
    let all=[],offset=0,part;
    do{part=await checked(client().from('atlas_questionnaire_publications').select('*').range(offset,offset+499));all.push(...part);offset+=500}while(part.length===500);
    const chars=window.ATLAS_CHARACTERS=window.ATLAS_CHARACTERS||[];
+   const paths=[...new Set(all.map(r=>r.content?.photoPath).filter(Boolean))],photos=new Map();
+   for(let start=0;start<paths.length;start+=100){
+     const result=await client().storage.from('atlas-questionnaires').createSignedUrls(paths.slice(start,start+100),604800);
+     for(const item of result.data||[])if(item.signedUrl)photos.set(item.path,item.signedUrl);
+   }
    for(const row of all){
      if(!base.has(row.character_id)){
        const original=local(row.character_id)||{id:row.character_id,name:row.character_id,category:'estudiantes',type:'student_sport'};
        base.set(row.character_id,JSON.parse(JSON.stringify({...original,cardImage:original.cardImage||original.image,avatar:original.avatar||original.image})));
      }
-     const c=mergeProfile(base.get(row.character_id),row.content,row.document_text);publications.set(row.character_id,row);
+     const c=mergeProfile(base.get(row.character_id),row.content,row.document_text,photos.get(row.content.photoPath));publications.set(row.character_id,row);
      const i=chars.findIndex(x=>x.id===c.id);if(i<0)chars.push(c);else chars[i]=c;
    }
-   window.atlasRenderCharacters?.();window.atlasRenderCardOnlyCharacters?.();
+   window.atlasRenderCharacters?.();window.atlasRenderCardOnlyCharacters?.();if(all.some(r=>r.content.kind==='trainer'))window.atlasRenderEntrenadoresPage?.();
  }
  function hydrate(id){mount();const root=document.getElementById('atlasCharacterProfileRoot');if(root?.dataset.communityId!==id)return;
    root.querySelector('[data-q-public-file]')?.remove();const row=publications.get(id);if(!row?.file_path)return;
@@ -112,25 +133,46 @@
    if(dialog!==d||uid()!==user)return;rows=result;
    d.querySelector('[data-q-body]').innerHTML='<nav><button type="button" data-q-mode="mine">Мои заявки</button>'+(viewer.role==='superadmin'?'<button type="button" data-q-mode="review">Проверка и история</button>':'')+'</nav>'+
      (mode==='mine'?'<button type="button" data-q-new>＋ Подать анкету</button>':'')+
-     (rows.length?rows.map(r=>'<button class="atlas-q-row" type="button" data-q-view="'+esc(r.id)+'"><strong>'+esc(title(r.character_id))+'</strong><span>'+statuses[r.status]+' · '+new Date(r.created_at).toLocaleDateString('ru')+'</span></button>').join(''):'<p>Заявок пока нет.</p>');message('');
+     (rows.length?rows.map(r=>'<button class="atlas-q-row" type="button" data-q-view="'+esc(r.id)+'"><strong>'+esc(r.content.fullName||title(r.character_id))+'</strong><span>'+statuses[r.status]+' · '+new Date(r.created_at).toLocaleDateString('ru')+'</span></button>').join(''):'<p>Заявок пока нет.</p>');message('');
  }
  function form(characterId,copy){
-   if(!viewer.characters.length){message('Сначала добавь персонажа в свой профиль.');return}
-   const id=characterId||viewer.characters[0].id;if(!viewer.characters.some(c=>c.id===id)){message('Персонаж не добавлен в твой профиль.');return}
+   const id=characterId??(viewer.registration?'new':viewer.characters[0]?.id);
+   if(!id){message('Подача анкеты на нового персонажа пока недоступна.');return}
+   const fresh=id==='new';
+   if(fresh?!viewer.registration:!viewer.characters.some(c=>c.id===id)){message('Персонаж недоступен.');return}
    clearReader();dialog.classList.remove('is-review');
-   const c=local(id),content=copy||publications.get(id)?.content||c?.profile?.overview?.mainInfo||{};
-   dialog.querySelector('[data-q-body]').innerHTML='<button type="button" data-q-back>← К заявкам</button><form data-q-form autocomplete="off"><label>Персонаж<select name="character">'+viewer.characters.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===id?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></label>'+Object.entries(headerLabels).map(([k,l])=>'<label>'+l+'<input name="'+k+'" required value="'+esc(content[k]||'')+'" autocomplete="off" data-lpignore="true" data-1p-ignore></label>').join('')+'<label>Файл анкеты · PDF, DOCX, TXT<input name="file" type="file" required accept=".pdf,.docx,.txt"></label><button type="submit">Отправить на проверку</button></form>';message('');
-   dialog.querySelector('[name=character]').addEventListener('change',e=>{if(confirm('Переключить персонажа? Несохранённая шапка будет сброшена.'))form(e.target.value);else e.target.value=id});
+   const content=copy||publications.get(id)?.content||local(id)?.profile?.overview?.mainInfo||{};
+   const options=(viewer.registration?[{id:'new',name:'новый персонаж'}]:[]).concat(viewer.characters);
+   const kindSelect='<label>категория<select name="kind">'+Object.entries(kinds).map(([key,[label]])=>
+     '<option value="'+key+'"'+(key===content.kind?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
+   const header=Object.entries(fresh?{...infoLabels,...headerLabels}:headerLabels).map(([key,label])=>
+     '<label>'+label+'<input name="'+key+'"'+(Object.hasOwn(headerLabels,key)?' required':'')+
+     ' value="'+esc(content[key]||'')+'" autocomplete="off"></label>').join('');
+   dialog.querySelector('[data-q-body]').innerHTML='<button type="button" data-q-back>← к заявкам</button><form data-q-form autocomplete="off">'+
+     '<label>персонаж<select name="character">'+options.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===id?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></label>'+
+     (fresh?kindSelect+'<label>фото персонажа<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>':'')+
+     '<div class="atlas-q-fields">'+header+'</div><label>файл анкеты · PDF, DOCX, TXT<input name="file" type="file" required accept=".pdf,.docx,.txt"></label>'+
+     (fresh?'<p>после одобрения персонаж появится в каталоге и в твоём профиле.</p>':'')+'<button type="submit">отправить на проверку</button></form>';
+   message('');
+   const formNode=dialog.querySelector('form');let changed=false;
+   formNode.addEventListener('input',e=>{if(e.target.name!=='character')changed=true});
+   formNode.elements.character.addEventListener('change',e=>{
+     if(!changed||confirm('Сменить персонажа и сбросить введённые данные?'))form(e.target.value);
+     else e.target.value=id;
+   });
    dialog.querySelector('form').addEventListener('submit',submit);
  }
  function view(id){const r=rows.find(r=>r.id===id);if(!r)return;
    clearReader();const editable=viewer.role==='superadmin'&&r.status==='pending';dialog.classList.add('is-review');
    editorState=editable?{id:r.id,revision:r.edit_revision||0,saved:r.edited_text??'',ready:r.edited_text!=null}:null;
-   dialog.querySelector('[data-q-body]').innerHTML='<button type="button" data-q-back>← К заявкам</button><nav class="atlas-q-review-tabs" aria-label="Проверка анкеты"><button type="button" data-q-tab="text" aria-pressed="true">Текст анкеты</button><button type="button" data-q-tab="original" aria-pressed="false">Исходный файл</button><button type="button" data-q-tab="response" aria-pressed="false">Ответ администрации</button></nav><div class="atlas-q-review-grid"><section class="atlas-q-request"><h3>'+esc(r.content.fullName||title(r.character_id))+'</h3><p>'+statuses[r.status]+'</p>'+Object.entries(headerLabels).filter(([k])=>r.content[k]).map(([k,l])=>'<div class="atlas-q-header-line"><small>'+l+'</small><div>'+esc(r.content[k])+'</div></div>').join('')+
+   dialog.querySelector('[data-q-body]').innerHTML='<button type="button" data-q-back>← К заявкам</button><nav class="atlas-q-review-tabs" aria-label="Проверка анкеты"><button type="button" data-q-tab="text" aria-pressed="true">Текст анкеты</button><button type="button" data-q-tab="original" aria-pressed="false">Исходный файл</button><button type="button" data-q-tab="response" aria-pressed="false">Ответ администрации</button></nav><div class="atlas-q-review-grid"><section class="atlas-q-request"><h3>'+esc(r.content.fullName||title(r.character_id))+'</h3><p>'+statuses[r.status]+'</p>'+(r.new_character?'<div class="atlas-q-header-line"><small>новый персонаж</small>'+esc(kinds[r.content.kind]?.[0])+'</div><img data-q-photo class="atlas-q-portrait" alt="портрет персонажа" hidden>':'')+Object.entries(r.new_character?infoLabels:headerLabels).filter(([k])=>r.content[k]).map(([k,l])=>'<div class="atlas-q-header-line"><small>'+l+'</small><div>'+esc(r.content[k])+'</div></div>').join('')+
    (r.file_path?'<section class="atlas-q-original" data-q-pane="original" hidden><h4>Файл анкеты · '+esc(r.file_name||'оригинал')+'</h4><div data-q-document><p>Открываем документ…</p></div><button type="button" data-q-file="'+esc(id)+'">Открыть заново</button></section>':'<p>Файл не прикреплён.</p>')+
    (editable?'<section data-q-pane="text"><div class="atlas-q-editor-toolbar"><strong>Текст для публикации</strong><button type="button" data-q-preview>Предпросмотр</button></div><div data-q-preview-body hidden></div><label class="atlas-q-editor-label"><span class="atlas-q-editor-caption">Редактирование анкеты</span><textarea data-q-editor rows="16" '+(editorState.ready?'':'disabled')+'>'+esc(r.edited_text||'')+'</textarea></label><small>Правки сохраняются отдельно. Оригинальный файл остаётся в заявке.</small><button type="button" data-q-save-text="'+esc(id)+'">Сохранить правки</button></section>':r.edited_text!=null?'<section data-q-pane="text">'+dossierMarkup(r.edited_text)+'</section>':'<section data-q-pane="text"><p>Текст доступен во вкладке «Исходный файл».</p></section>')+'</section><aside class="atlas-q-response" data-q-pane="response" hidden>'+
    (editable?'<h3>Ответ администрации</h3><div class="atlas-q-actions"><button type="button" data-q-template="approved" data-q-id="'+esc(id)+'">Шаблон принятия</button><button type="button" data-q-template="rejected">Список исправлений</button></div><label>Комментарий<textarea data-q-note rows="12" placeholder="Ответ игроку…"></textarea></label><div class="atlas-q-actions"><button type="button" data-q-decision="approved" data-q-id="'+esc(id)+'">Принять анкету</button><button type="button" data-q-decision="rejected" data-q-id="'+esc(id)+'">Вернуть на доработку</button></div>':r.review_note?'<div class="atlas-q-notice '+(r.status==='approved'?'is-approved':'')+'"><span>'+(r.status==='approved'?'АТЛАС · системное уведомление':'АТЛАС · администрация')+'</span><h3>'+(r.status==='approved'?'Персонаж зарегистрирован':'Нужны исправления')+'</h3><p class="atlas-q-text">'+esc(r.review_note)+'</p></div>':'<p>Ожидает проверки администрацией.</p>')+
    (r.actor_id===uid()&&r.status!=='pending'?'<button type="button" data-q-copy="'+esc(id)+'">Подать исправленную анкету</button>':'')+'</aside></div>';message('');
+   const photo=dialog.querySelector('[data-q-photo]');
+   if(photo&&r.content.photoPath)checked(client().storage.from('atlas-questionnaires').createSignedUrl(r.content.photoPath,3600))
+     .then(({signedUrl})=>{photo.src=signedUrl;photo.hidden=false}).catch(()=>{if(photo.isConnected)message('Не удалось загрузить портрет.')});
    if(r.file_path)openAttached(r).catch(err=>message(err.message));else if(editable){editorState.ready=true;dialog.querySelector('[data-q-editor]').disabled=false}
  }
  async function openAttached(row){
@@ -144,14 +186,52 @@
    }catch(err){if(version===readerEpoch&&dialog===d){host.textContent='Не удалось открыть файл: '+(err.message||'проверь соединение')+'. Можно повторить открытие.';}throw err}
  }
  async function submit(e){e.preventDefault();if(busy)return;const f=e.target,user=uid();if(!user||viewer.id!==user)return;
-   const id=f.elements.character.value,content=Object.fromEntries(Object.keys(headerLabels).map(k=>[k,f.elements[k].value.trim()])),file=f.elements.file.files[0];
-   if(!file||Object.values(content).some(v=>!v)){message('Заполни шапку и прикрепи файл анкеты.');return}
-   const ext=file?.name.split('.').pop().toLowerCase(),types={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',txt:'text/plain'};
-   if(file&&!types[ext]){message('Выбери PDF, DOCX или TXT.');return}lock(true);message('Отправляем…');
+   const id=f.elements.character.value,fresh=id==='new',content={};
+   for(const key of Object.keys(fresh?infoLabels:headerLabels)){
+     const value=f.elements[key].value.trim();if(value)content[key]=value;
+   }
+   const file=f.elements.file.files[0],photo=f.elements.photo?.files[0];
+   if(!file||Object.keys(headerLabels).some(k=>!content[k])||(fresh&&!photo)){message('Заполни обязательные поля и прикрепи файлы.');return}
+   const ext=file.name.split('.').pop().toLowerCase(),types={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',txt:'text/plain'};
+   if(!Object.hasOwn(types,ext)){message('Выбери PDF, DOCX или TXT.');return}
+   const bucket=client().storage.from('atlas-questionnaires');
+   const draft=f.dataset.requestId||crypto.randomUUID();f.dataset.requestId=draft;
+   // Reuse successful uploads when retrying after a network or validation error.
+   async function upload(input,extension,mime,blob){
+     if(input.uploadedFile===input.files[0])return input.uploadedPath;
+     const path=user+'/'+crypto.randomUUID()+'.'+extension;
+     await checked(bucket.upload(path,blob,{contentType:mime,upsert:false}));
+     input.uploadedFile=input.files[0];input.uploadedPath=path;return path;
+   }
+   lock(true);message('Отправляем…');
    try{
-     let path=null;if(file){path=user+'/'+crypto.randomUUID()+'.'+ext;await checked(client().storage.from('atlas-questionnaires').upload(path,file,{contentType:types[ext],upsert:false}))}
+     if(fresh){
+       content.kind=f.elements.kind.value;
+       if(!['image/jpeg','image/png','image/webp'].includes(photo.type))throw Error('Выбери фото в формате JPEG, PNG или WebP.');
+       const input=f.elements.photo;
+       if(input.uploadedFile===photo)content.photoPath=input.uploadedPath;
+       else {
+         const bitmap=await createImageBitmap(photo);
+         try{
+           const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');
+           canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+           canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+           const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.88));
+           if(!blob)throw Error('Не удалось обработать фото.');
+           content.photoPath=await upload(input,blob.type==='image/webp'?'webp':'png',blob.type,blob);
+         }finally{bitmap.close()}
+       }
+     }
+     const path=await upload(f.elements.file,ext,types[ext],file);
      if(uid()!==user)throw Error('Аккаунт изменился. Открой форму заново.');
-     await checked(client().from('atlas_questionnaire_submissions').insert({character_id:id,actor_id:user,content,file_path:path,file_name:file?.name||''}));
+     const payload={id:draft,character_id:fresh?null:id,actor_id:user,content,file_path:path,file_name:file.name};
+     if(fresh)payload.new_character=true;
+     const result=await client().from('atlas_questionnaire_submissions').insert(payload);
+     if(result.error){
+       if(result.error.code!=='23505')throw result.error;
+       const saved=await checked(client().from('atlas_questionnaire_submissions').select('id').eq('id',draft).maybeSingle());
+       if(!saved)throw result.error;
+     }
      if(uid()!==user)return;await showList();message('Анкета отправлена на проверку.');
    }catch(err){message(err.code==='23505'?'Для этого персонажа уже есть анкета на проверке.':err.message||'Не удалось отправить анкету.')}
    finally{lock(false)}
@@ -165,7 +245,7 @@
      else if('qNew' in d)form();else if(d.qView)view(d.qView);
      else if(d.qTab){dialog.querySelectorAll('[data-q-pane]').forEach(p=>p.hidden=p.dataset.qPane!==d.qTab);dialog.querySelectorAll('[data-q-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b===e.target.closest('button'))))}
      else if('qPreview' in d){const preview=dialog.querySelector('[data-q-preview-body]'),label=dialog.querySelector('.atlas-q-editor-label');preview.hidden=!preview.hidden;label.hidden=!preview.hidden;if(!preview.hidden)preview.innerHTML=dossierMarkup(dialog.querySelector('[data-q-editor]').value);b.textContent=preview.hidden?'Предпросмотр':'Редактировать'}
-     else if(d.qCopy){const r=rows.find(r=>r.id===d.qCopy);if(r)form(r.character_id,r.content)}
+     else if(d.qCopy){const r=rows.find(r=>r.id===d.qCopy);if(r)form(r.character_id||'new',r.content)}
      else if(d.qFile){const r=rows.find(r=>r.id===d.qFile);if(r?.file_path)await openAttached(r)}
      else if(d.qPublicFile){const r=publications.get(d.qPublicFile);if(r?.file_path){shell();dialog.classList.add('is-review');dialog.querySelector('[data-q-body]').innerHTML='<h3>'+esc(r.content.fullName||title(r.character_id))+'</h3>'+(r.document_text!=null?'<div class="atlas-q-text">'+esc(r.document_text)+'</div><h4>Оригинальный файл</h4>':'')+'<div data-q-document></div>';await openAttached(r)}}
      else if(d.qTemplate){const note=dialog.querySelector('[data-q-note]');if(note.value&&!confirm('Заменить текущий комментарий шаблоном?'))return;const r=rows.find(r=>r.id===d.qId);note.value=d.qTemplate==='approved'?acceptance(r?.content.fullName||title(r?.character_id)):corrections;note.focus()}

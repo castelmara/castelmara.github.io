@@ -31,3 +31,9 @@
 .atlas-q-dialog .atlas-profile-info-row{display:grid;grid-template-columns:minmax(140px,1fr) 2fr;gap:20px;padding:16px 0;border-bottom:1px solid #30343d;font:14px/1.8 Montserrat,Arial,sans-serif}
 .atlas-q-dialog .atlas-profile-info-row span{color:#a5a3b2;overflow-wrap:anywhere}.atlas-q-dialog .atlas-profile-info-row:last-child{border:0}
 @media(max-width:560px){.atlas-q-dialog .atlas-profile-info-row{grid-template-columns:1fr;gap:4px}}
+
+.atlas-q-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.atlas-q-dialog .atlas-q-fields label{margin:0;align-content:start}
+.atlas-q-portrait{display:block;width:120px;aspect-ratio:4/5;object-fit:cover;border-radius:12px}
+.atlas-q-portrait[hidden]{display:none}
+@media(max-width:560px){.atlas-q-fields{grid-template-columns:1fr}}

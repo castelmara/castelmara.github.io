@@ -88,3 +88,15 @@ assert.match(root.innerHTML,/Авторский первый абзац/);
 assert.ok(!root.innerHTML.includes('путь к пьедесталу'));
 assert.ok(!root.innerHTML.includes('личное дело кандидата'));
 console.log('Approved questionnaire uses the existing character profile renderer');
+
+const registered=mergeProfile({id:'new-id'},{
+  kind:'trainer',fullName:'Новое имя',originalName:'New Name',faculty:'Академия',faceclaim:'Модель'
+},documentText,'portrait.webp');
+assert.equal(registered.name,registered.profile.overview.mainInfo.fullName);
+assert.equal(registered.name,'Новое имя');
+assert.equal(registered.category,'entrenadores');
+assert.equal(registered.profile.overview.mainInfo.department,parsed.department);
+assert.equal(registered.profile.dossier.biography.text,parsed.biography);
+window.questionnaireTestRender(registered);
+assert.match(root.innerHTML,/portrait\.webp/);
+assert.match(root.innerHTML,/Новое имя/);

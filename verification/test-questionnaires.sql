@@ -56,6 +56,31 @@ begin
  perform public.atlas_review_questionnaire(next_id,'approved','');
  assert exists(select 1 from public.atlas_questionnaire_publications where submission_id=next_id);
  assert exists(select 1 from public.atlas_questionnaire_submissions where id=first_id and status='approved'),'Previous version retained';
+ -- A new character does not need a pre-existing catalog entry or owner.
+ perform set_config('request.jwt.claim.sub',other_actor::text,true);
+ path:=other_actor::text||'/registration-test';
+ insert into storage.objects(bucket_id,name,metadata) values
+ ('atlas-questionnaires',path||'.txt','{"mimetype":"text/plain"}'),
+ ('atlas-questionnaires',path||'.webp','{"mimetype":"image/webp"}');
+ insert into public.atlas_questionnaire_submissions(new_character,actor_id,content,file_path)
+ values(true,other_actor,jsonb_build_object('fullName','Registration test','faculty','Sport','faceclaim','Face',
+ 'kind','student_sport','photoPath',path||'.webp'),path||'.txt') returning id into first_id;
+ perform set_config('request.jwt.claim.sub',actor::text,true);
+ assert not exists(select 1 from storage.objects where name=path||'.webp'),'Pending portrait private';
+ perform set_config('request.jwt.claim.sub',reviewer::text,true);
+ perform public.atlas_review_questionnaire(first_id,'rejected','Исправить заявку');
+ assert not exists(select 1 from public.atlas_character_catalog where id='q-'||first_id::text),'Rejected profile absent';
+ perform set_config('request.jwt.claim.sub',other_actor::text,true);
+ insert into public.atlas_questionnaire_submissions(new_character,actor_id,content,file_path)
+ select true,actor_id,content,file_path from public.atlas_questionnaire_submissions where id=first_id returning id into next_id;
+ perform set_config('request.jwt.claim.sub',reviewer::text,true);
+ perform public.atlas_decide_questionnaire(next_id,'approved','','Биография: текст.',0);
+ assert exists(select 1 from public.atlas_character_catalog where id='q-'||next_id::text and name='Registration test' and active);
+ assert exists(select 1 from public.character_owners where character_id='q-'||next_id::text and user_id=other_actor);
+ assert exists(select 1 from public.atlas_questionnaire_submissions s join public.atlas_questionnaire_publications p
+ using(character_id) where s.id=next_id and p.submission_id=s.id and p.document_text='Биография: текст.');
+ perform set_config('request.jwt.claim.sub',actor::text,true);
+ assert exists(select 1 from storage.objects where name=path||'.webp'),'Approved portrait visible';
 end $test$;
 rollback;
 select 'questionnaire ownership, private files, review, history and passion permissions passed; rolled back' as result;
