@@ -25104,5 +25104,106 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
 <script src="assets/atlas-birthday.js?v=20261024"></script>
 <link rel="stylesheet" href="assets/atlas-player-cat-frame.css?v=20261024-tail">
 <script src="assets/atlas-word-profile.js?v=20261112"></script>
+<!-- ATLAS winter 2026 -->
+<style>
+#atlas-lights{position:fixed;inset:0 0 auto;height:25px;z-index:9999;pointer-events:none;overflow:hidden}
+#atlas-lights svg{display:block}
+#atlas-lights ellipse{animation:atlasGlow 3s ease-in-out infinite alternate;filter:drop-shadow(0 1px 4px currentColor)}
+@keyframes atlasGlow{0%,12%{opacity:.44}80%,100%{opacity:1;filter:drop-shadow(0 1px 5px currentColor) brightness(1.22)}}
+@media(prefers-reduced-motion:reduce){#atlas-lights ellipse{animation:none}}
+#atlas-app button.winter-fir{display:inline-grid;place-items:center;width:40px;height:40px;vertical-align:middle;margin:-5px 0;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;line-height:1}
+#atlas-app .winter-fir svg{width:28px;height:34px;filter:drop-shadow(0 2px 2px #072f282d)}
+#atlas-app .winter-fir:is(:hover,:focus-visible) svg{transform:rotate(-8deg) scale(1.12)}
+#atlas-app .winter-fir:focus-visible{outline:2px solid #dc9936;border-radius:10px}
+#atlas-winter-note{position:fixed;bottom:calc(85px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:99999;background:linear-gradient(120deg,#103f37,#142a32);color:#fff9e6;border:1px solid #dfbe78;border-radius:18px;padding:16px 20px;width:min(350px,88vw);box-sizing:border-box;box-shadow:0 8px 30px #081e2840;font:14px/1.45 system-ui;text-align:center;pointer-events:none}
+#atlas-winter-note strong{display:block;color:#ffda85;margin-bottom:5px}
+</style>
+<script>
+(()=>{
+ const lights=document.createElement('div');
+ lights.id='atlas-lights';
+ lights.setAttribute('aria-hidden','true');
+ const colors=['#ffbb43','#ff7061','#64d8b0','#ffcf66','#86c6ff','#f88da3'];
+ let wire='',bulbs='';
+ for(let i=0;i<Math.min(24,Math.ceil(Math.max(screen.width,innerWidth,screen.height)/168)+1);i++){
+   const x=i*168;
+   wire+='M'+x+' 0q84 20 168 0';
+   colors.forEach((color,j)=>{
+     const t=(j+.5)/6;
+     bulbs+='<g transform="translate('+(x+168*t)+' '+40*t*(1-t)+') rotate('+(j-2.5)*4+')"><path stroke="#34514b" stroke-width="4" d="M0 0v4"/><ellipse cy="8" rx="3.4" ry="5" fill="currentColor" style="color:'+colors[(j+i*5)%6]+';animation-delay:-'+((i*6+j)*1.71%6)+'s"/></g>';
+   });
+ }
+ lights.innerHTML='<svg width="4032" height="25"><path fill="none" stroke="#354d49" opacity=".72" d="'+wire+'"/>'+bulbs+'</svg>';
+ const note=document.createElement('div');
+ note.id='atlas-winter-note';
+ note.hidden=true;
+ note.setAttribute('role','status');
+ document.body.append(lights,note);
+ const spots=['inicio .atlas-hero h1','ciudad .ciudad-section-head h3','trama .trama-hero-content h2','academia .academia-hero-content h2','equipos .equipos-hero-content h2','faq .atlas-page-heading h2'];
+ const hints=['с приветствием','с городскими локациями','с сюжетным архивом','с академией','с командами','с частыми вопросами'];
+ const uid=()=>window.ATLAS_CURRENT_SESSION?.user?.id||'';
+ let user=null,found=[],busy=false,timer,epoch=0;
+ function say(title,body){
+   clearTimeout(timer);
+   const head=document.createElement('strong');
+   head.textContent=title;
+   note.replaceChildren(head,body);
+   note.hidden=false;
+   timer=setTimeout(()=>note.hidden=true,5200);
+ }
+ function paint(){
+   spots.forEach((spot,i)=>{
+     const h=document.querySelector('#atlas-page-'+spot);
+     if(!h)return;
+     let b=h.querySelector('.winter-fir');
+     if(!b){
+       b=document.createElement('button');
+       b.type='button';
+       b.className='winter-fir';
+       b.innerHTML='<svg aria-hidden="true" viewBox="0 0 32 40"><path fill="#b17f52" d="M13 31h6v8h-6z"/><path fill="#126255" stroke="#ffedbd" d="M16 5 5 19h5L2 28h6l-7 7h30l-7-7h6l-8-9h5Z"/><path fill="#359578" d="M16 6 6 18q10 5 20 0Z"/><path fill="none" stroke="#ffe8a9" stroke-width="1.6" d="M7 23q9 6 17-2"/><circle fill="#ff6960" cx="12" cy="17" r="2"/><circle fill="#ffce53" cx="21" cy="28" r="2"/><circle fill="#aff6ff" cx="10" cy="31" r="2"/><path fill="#ffc544" stroke="#fff3c9" d="m16 0 2 4 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1Z"/></svg>';
+       b.onclick=e=>{e.stopPropagation();collect(i+1)};
+       h.append(b);
+     }
+     const done=found.includes(i+1);
+     if(b.dataset.count===String(found.length)&&b.dataset.done===String(done))return;
+     b.dataset.count=String(found.length);b.dataset.done=String(done);
+     b.title=done?'Ёлочка найдена · '+found.length+'/6':'Найти ёлочку';
+     b.setAttribute('aria-label',b.title);
+     b.querySelector('svg').style.filter=done?'sepia(1) saturate(3) brightness(1.35)':'';
+   });
+ }
+ async function collect(id){
+   if(!uid())return say('Шесть месяцев — шесть ёлочек','Войди в ATLAS и нажми на ёлочку, чтобы сохранить находку в профиле.');
+   if(uid()!==user)sync();
+   if(busy)return;
+   const version=epoch;
+   busy=true;
+   try{
+     const {data,error}=await window.ATLAS_SUPABASE.rpc('atlas_winter_find',{p_tree:id});
+     if(version!==epoch||uid()!==user)return;
+     if(error||!Array.isArray(data))throw Error();
+     const repeat=found.includes(id);
+     found=data;
+     paint();
+     if(!id)return;
+     if(found.length===6)say('★ Хранитель зимней Кастельмары','Все шесть ёлочек найдены! Редкая ачивка уже в профиле.');
+     else say((repeat?'Уже найдена':'Ёлочка найдена!')+' · '+found.length+'/6',repeat?'Поищи рядом '+hints[spots.findIndex((_,i)=>!found.includes(i+1))]+'.':'Шесть месяцев вместе — шесть ёлочек в ATLAS. Собери все и получи редкую ачивку. Нажми ещё раз для подсказки.');
+   }catch{
+     if(id&&version===epoch)say('Не удалось проверить находку','Проверь соединение и нажми на ёлочку ещё раз.');
+   }finally{if(version===epoch)busy=false}
+ }
+ function sync(){
+   if(user!==uid()){
+     epoch++;user=uid();found=[];busy=false;note.hidden=true;
+     if(user)collect(0);
+   }
+   paint();
+ }
+ sync();
+ const holder=document.getElementById('atlas-pages-holder');
+ if(holder)new MutationObserver(sync).observe(holder,{childList:true});
+ setInterval(sync,1500);
+})();
+</script>
 </body>
 </html>
