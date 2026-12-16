@@ -25128,6 +25128,11 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
 #atlas-lights.off :is(.lit,.glass,stop){animation:none!important}
 #atlas-mode-toggle{position:fixed;right:43px;top:1px;z-index:10000;width:32px;height:32px;display:grid;place-items:center;padding:0;background:#172426;border:1px solid #bb9861;border-radius:50%;color:#ffdb91;cursor:pointer;box-shadow:0 2px 5px #0004}
 #atlas-mode-box{position:fixed;right:12px;top:48px;z-index:10001;background:#142326;color:#fff8e7;padding:12px;border:1px solid #967947;border-radius:18px;box-shadow:0 8px 30px #0005;width:220px;max-height:calc(100dvh - 70px);overflow:auto;box-sizing:border-box;font:14px system-ui}
+#atlas-carol{border-top:1px solid #ffffff30;margin-top:8px;padding-top:6px}
+#atlas-carol small,#atlas-carol label{display:block;margin:0 10px 8px;color:#ddd9c7;font-size:12px}
+#atlas-carol output{float:right}
+#atlas-carol input{display:block;width:100%;margin:5px 0 0;accent-color:#ffda91;cursor:pointer}
+#atlas-mode-box #atlas-carol button{color:#ffda91;background:#ffffff0d;margin-bottom:10px}
 #atlas-mode-box strong{display:block;padding:5px 10px 10px;color:#ffda91}
 #atlas-mode-box button{display:block;width:100%;text-align:left;color:inherit;border:none;background:transparent;font:inherit;cursor:pointer;padding:11px 10px;border-radius:9px}
 #atlas-mode-box button:hover{background:#ffffff14}
@@ -25209,7 +25214,7 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
  }
  function selectMode(mode){
    lights.dataset.mode=mode;
-   for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+   for(const b of box.querySelectorAll('button[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
  }
  for(const [id,label] of Object.entries(modes)){
    const b=document.createElement('button');
@@ -25228,6 +25233,96 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
  toggle.onclick=()=>menu(box.hidden);
  document.addEventListener('pointerdown',e=>{if(!box.hidden&&!box.contains(e.target)&&!toggle.contains(e.target))menu(false)});
  document.addEventListener('keydown',e=>{if(!box.hidden&&e.key==='Escape'){menu(false);toggle.focus()}});
+ // Traditional carol in C, 3/4. Render once on first play.
+ function carol(ctx){
+   const rate=24000,beat=.65;
+   const bars=[
+     [48,55,64,'72 72 74 72 71'],[53,60,69,'69:2 69'],
+     [50,57,66,'74 74 76 74 72'],[43,55,59,'71:2 67'],
+     [52,59,68,'76 76 77 76 74'],[45,57,60,'72:2 69'],
+     [43,55,59,'67 67 69 74 71'],[48,55,64,'72:2 67'],
+     [48,55,64,'72:2 72'],[43,55,59,'71:2 71'],
+     [45,57,60,'72 71 69'],[40,52,59,'67:2 67'],
+     [50,57,66,'74 76 74'],[53,60,69,'72:2 69'],
+     [43,55,59,'67 67 69 74 71'],[48,55,64,'72:3']
+   ];
+   const buffer=ctx.createBuffer(1,Math.round(54*beat*rate),rate);
+   const samples=buffer.getChannelData(0);
+   function pluck(pitch,start,amp,tail){
+     const hz=440*2**((pitch-69)/12),offset=Math.round(start*beat*rate);
+     const step=2*Math.PI*hz/rate;
+     for(let i=0;i<tail*rate&&offset+i<samples.length;i++){
+       const t=i/rate,p=i*step;
+       const env=Math.min(t/.012,1)*Math.exp(-6*t/tail)*Math.min(1,(tail-t)*20);
+       samples[offset+i]+=amp*env*(Math.sin(p)+.24*Math.sin(2.002*p)+.105*Math.exp(-6*t)*Math.sin(4.015*p));
+     }
+   }
+   pluck(67,0,.37,1.8);
+   bars.forEach(([bass,mid,high,notes],i)=>{
+     const start=1+i*3;
+     pluck(bass,start,.19,2.4);
+     pluck(mid,start+1,.105,1.6);
+     pluck(high,start+2,.095,1.6);
+     const line=notes.split(' ');
+     let at=start;
+     line.forEach((note,j)=>{
+       const [pitch,duration]=note.split(':').map(Number);
+       pluck(pitch,at,j===0?.44:.34,i===15?3:1.85);
+       at+=duration||(line.length===5&&j>0?.5:1);
+     });
+   });
+   return buffer;
+ }
+ const music=document.createElement('div');
+ music.id='atlas-carol';
+ music.innerHTML='<strong>Музыкальная шкатулка</strong><small>We Wish You a Merry Christmas</small><button type="button">♫ Включить музыку</button><label>Громкость <output></output><input type="range" min="0" max="100" step="1"></label>';
+ box.append(music);
+ const play=music.querySelector('button'),volume=music.querySelector('input');
+ let ctx,gain,source;
+ const volumeKey='atlas.winter.volume';
+ volume.value='18';
+ try{volume.value=localStorage.getItem(volumeKey)??'18'}catch{}
+ function adjust(){
+   music.querySelector('output').textContent=volume.value+'%';
+   if(gain)gain.gain.setTargetAtTime(volume.valueAsNumber*.003,ctx.currentTime,.035);
+ }
+ volume.oninput=()=>{adjust();try{localStorage.setItem(volumeKey,volume.value)}catch{}};
+ adjust();
+ function reflect(){
+   const on=ctx?.state==='running';
+   play.textContent=on?'Ⅱ Приостановить музыку':'♫ Включить музыку';
+   toggle.title=on?'Режимы гирлянды · Музыка играет':'Режимы гирлянды и музыка';
+   toggle.setAttribute('aria-label',toggle.title);
+ }
+ reflect();
+ play.onclick=async()=>{
+   play.disabled=true;
+   try{
+     if(!ctx){
+       ctx=new (window.AudioContext||window.webkitAudioContext)();
+       ctx.onstatechange=reflect;
+       gain=ctx.createGain();
+       gain.gain.value=0;
+       gain.connect(ctx.destination);
+       adjust();
+     }
+     if(source&&ctx.state==='running')await ctx.suspend();
+     else{
+       const resume=ctx.resume();
+       if(!source){
+         const track=ctx.createBufferSource();
+         track.buffer=carol(ctx);
+         track.loop=true;
+         track.connect(gain);
+         track.start();
+         source=track;
+       }
+       await resume;
+     }
+     reflect();
+   }catch{play.textContent='Повторить запуск музыки'}
+   finally{play.disabled=false}
+ };
  document.body.append(chain,toggle,box);
  const note=document.createElement('div');
  note.id='atlas-winter-note';
