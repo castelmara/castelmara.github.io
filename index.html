@@ -25108,15 +25108,37 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
 <style>
 #atlas-lights{position:fixed;inset:0 0 auto;height:38px;z-index:9999;pointer-events:none;overflow:hidden}
 #atlas-lights svg{display:block}
-#atlas-lights .lit{animation:atlasGlow 2.8s ease-in-out infinite alternate}
-@keyframes atlasGlow{from{opacity:.52}to{opacity:1}}
-#atlas-lights.off .lit{animation:none;opacity:0}
+#atlas-lights[data-mode=wave] .lit{animation:atlasWave 3s ease-in-out infinite;animation-delay:var(--wave)}
+#atlas-lights[data-mode=wave] .glass,#atlas-lights[data-mode=wave] stop{animation:atlasSpectrum 6s linear infinite;animation-delay:var(--wave)}
+@keyframes atlasSpectrum{
+ 0%,100%{fill:#ff5269;stop-color:#ff5269}
+ 17%{fill:#ffbd31;stop-color:#ffbd31}
+ 34%{fill:#5fffa2;stop-color:#5fffa2}
+ 50%{fill:#42dfff;stop-color:#42dfff}
+ 67%{fill:#9983ff;stop-color:#9983ff}
+ 83%{fill:#ff75c9;stop-color:#ff75c9}
+}
+@keyframes atlasWave{0%,100%{opacity:1}50%{opacity:.35}}
+#atlas-lights[data-mode=chase] .lit{animation:atlasChase 2s linear infinite;animation-delay:var(--run)}
+@keyframes atlasChase{0%,100%{opacity:1}35%,80%{opacity:.15}}
+#atlas-lights[data-mode=spark] .lit{animation:atlasSpark 3.6s ease-in-out infinite;animation-delay:var(--spark)}
+@keyframes atlasSpark{0%,44%,100%{opacity:.27}20%,70%{opacity:1}85%{opacity:.52}}
+#atlas-lights[data-mode=breathe] .lit{animation:atlasWave 4s ease-in-out infinite}
+#atlas-lights.off .lit{opacity:0}
+#atlas-lights.off :is(.lit,.glass,stop){animation:none!important}
+#atlas-mode-toggle{position:fixed;right:43px;top:1px;z-index:10000;width:32px;height:32px;display:grid;place-items:center;padding:0;background:#172426;border:1px solid #bb9861;border-radius:50%;color:#ffdb91;cursor:pointer;box-shadow:0 2px 5px #0004}
+#atlas-mode-box{position:fixed;right:12px;top:48px;z-index:10001;background:#142326;color:#fff8e7;padding:12px;border:1px solid #967947;border-radius:18px;box-shadow:0 8px 30px #0005;width:220px;max-height:calc(100dvh - 70px);overflow:auto;box-sizing:border-box;font:14px system-ui}
+#atlas-mode-box strong{display:block;padding:5px 10px 10px;color:#ffda91}
+#atlas-mode-box button{display:block;width:100%;text-align:left;color:inherit;border:none;background:transparent;font:inherit;cursor:pointer;padding:11px 10px;border-radius:9px}
+#atlas-mode-box button:hover{background:#ffffff14}
+#atlas-mode-box button[aria-pressed=true]{background:#ffe2a5;color:#172426}
+#atlas-mode-box button[aria-pressed=true]::after{content:'✓';float:right}
 #atlas-chain{position:fixed;top:0;right:3px;width:38px;height:44px;z-index:10000;cursor:pointer;padding:0;border:none;background:none;box-shadow:none;touch-action:none;user-select:none}
 #atlas-chain svg{display:block;overflow:visible;pointer-events:none;filter:drop-shadow(0 1px 2px #30220b88);transition:transform .32s cubic-bezier(.2,1.6,.4,1)}
 #atlas-chain:active svg{transform:translateY(9px);transition-duration:.12s}
 #atlas-chain[aria-pressed=false] svg{filter:grayscale(.85) drop-shadow(0 1px 2px #2228)}
 #atlas-chain:focus-visible{outline:2px solid #e5a73a;border-radius:12px}
-@media(prefers-reduced-motion:reduce){#atlas-lights .lit{animation:none}#atlas-chain svg{transition:none}}
+@media(prefers-reduced-motion:reduce){#atlas-chain svg{transition:none}}
 #atlas-app button.winter-fir{display:inline-grid;place-items:center;width:40px;height:40px;vertical-align:middle;margin:-5px 0;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;line-height:1}
 #atlas-app .winter-fir svg{width:28px;height:34px;filter:drop-shadow(0 2px 2px #072f282d)}
 #atlas-app .winter-fir:is(:hover,:focus-visible) svg{transform:rotate(-8deg) scale(1.12)}
@@ -25132,17 +25154,17 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
  const colors=['#ffbb43','#ff7061','#64d8b0','#ffcf66','#86c6ff','#f88da3'];
  function drawLights(){
    const width=document.documentElement.clientWidth;
-   const count=Math.max(1,Math.round(width/16));
+   const count=Math.max(1,Math.round(width/24));
    const step=width/count;
    let wire='',bulbs='';
-   const defs=colors.map((c,i)=>'<radialGradient id="atlas-halo-'+i+'"><stop stop-color="'+c+'"/><stop offset=".38" stop-color="'+c+'" stop-opacity=".52"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient>').join('');
+   const defs=colors.concat(colors).map((c,i)=>'<radialGradient style="--wave:-'+(6-i*.5)+'s" id="atlas-halo-'+i+'"><stop stop-color="'+c+'"/><stop offset=".38" stop-color="'+c+'" stop-opacity=".52"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient>').join('');
    for(let i=0;i<count;i++){
      const j=i%12,t=(j+.5)/12,k=i%6;
      if(!j)wire+='M'+i*step+' 1q'+6*step+' 16 '+12*step+' 0';
      bulbs+='<g transform="translate('+((i+.5)*step)+' '+(1+32*t*(1-t))+') rotate('+((j-5.5)*2)+')">'+
        '<path stroke="#42524c" stroke-width="4" d="M0 0v4"/><ellipse cy="8" rx="3.7" ry="5.3" fill="#606b70" opacity=".55"/>'+
-       '<g class="lit" style="animation-delay:-'+(i*1.73%5.6)+'s"><circle cy="8" r="19" fill="url(#atlas-halo-'+k+')"/>'+
-       '<ellipse cy="8" rx="3.7" ry="5.3" fill="'+colors[k]+'"/><ellipse cx="-.7" cy="7.6" rx="1.65" ry="3.35" fill="#fffce0" opacity=".85"/></g></g>';
+       '<g class="lit" style="--wave:-'+(6-j*.5)+'s;--run:-'+(2-(i%8)*.25)+'s;--spark:-'+(i*1.37%3.6)+'s"><circle cy="8" r="19" fill="url(#atlas-halo-'+j+')"/>'+
+       '<ellipse class="glass" cy="8" rx="3.7" ry="5.3" fill="'+colors[k]+'"/><ellipse cx="-.7" cy="7.6" rx="1.65" ry="3.35" fill="#fffce0" opacity=".85"/></g></g>';
    }
    lights.innerHTML='<svg width="100%" height="38"><defs>'+defs+'</defs><path fill="none" stroke="#354d49" stroke-width="1.5" d="'+wire+'"/>'+bulbs+'</svg>';
  }
@@ -25170,7 +25192,43 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
    try{localStorage.setItem(key,enabled?'on':'off')}catch{}
  };
  chain.onpointerdown=e=>{if(e.isPrimary)chain.setPointerCapture(e.pointerId)};
- document.body.append(chain);
+ const modes={wave:'Цветная волна',chase:'Бегущие огни',spark:'Мерцание',breathe:'Дыхание',steady:'Постоянный свет'};
+ const toggle=document.createElement('button'),box=document.createElement('section');
+ toggle.type='button';
+ toggle.id='atlas-mode-toggle';
+ toggle.title='Режимы гирлянды';
+ toggle.setAttribute('aria-label',toggle.title);
+ toggle.setAttribute('aria-controls','atlas-mode-box');
+ toggle.innerHTML='<svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16"/><g fill="#172426"><circle cx="6" cy="5" r="2"/><circle cx="14" cy="10" r="2"/><circle cx="8" cy="15" r="2"/></g></svg>';
+ box.id='atlas-mode-box';
+ box.setAttribute('aria-label',toggle.title);
+ box.innerHTML='<strong>Режим гирлянды</strong>';
+ function menu(open){
+   box.hidden=!open;
+   toggle.setAttribute('aria-expanded',String(open));
+ }
+ function selectMode(mode){
+   lights.dataset.mode=mode;
+   for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+ }
+ for(const [id,label] of Object.entries(modes)){
+   const b=document.createElement('button');
+   b.type='button';b.textContent=label;b.dataset.mode=id;
+   b.onclick=()=>{
+     selectMode(id);
+     switchLights(enabled=true);
+     try{localStorage.setItem(key+'.mode',id);localStorage.setItem(key,'on')}catch{}
+   };
+   box.append(b);
+ }
+ let mode=matchMedia('(prefers-reduced-motion: reduce)').matches?'steady':'wave';
+ try{const saved=localStorage.getItem(key+'.mode');if(Object.hasOwn(modes,saved))mode=saved}catch{}
+ selectMode(mode);
+ menu(false);
+ toggle.onclick=()=>menu(box.hidden);
+ document.addEventListener('pointerdown',e=>{if(!box.hidden&&!box.contains(e.target)&&!toggle.contains(e.target))menu(false)});
+ document.addEventListener('keydown',e=>{if(!box.hidden&&e.key==='Escape'){menu(false);toggle.focus()}});
+ document.body.append(chain,toggle,box);
  const note=document.createElement('div');
  note.id='atlas-winter-note';
  note.hidden=true;
