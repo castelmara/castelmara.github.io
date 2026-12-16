@@ -25129,7 +25129,7 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
    const x=i*168;
    wire+='M'+x+' 0q84 20 168 0';
    colors.forEach((color,j)=>{
-     const t=(j+.5)/6;
+     const t=(j+.5)/12;
      bulbs+='<g transform="translate('+(x+168*t)+' '+40*t*(1-t)+') rotate('+(j-2.5)*4+')"><path stroke="#34514b" stroke-width="4" d="M0 0v4"/><ellipse cy="8" rx="3.4" ry="5" fill="currentColor" style="color:'+colors[(j+i*5)%6]+';animation-delay:-'+((i*6+j)*1.71%6)+'s"/></g>';
    });
  }
@@ -25139,8 +25139,8 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
  note.hidden=true;
  note.setAttribute('role','status');
  document.body.append(lights,note);
- const spots=['inicio .atlas-hero h1','ciudad .ciudad-section-head h3','trama .trama-hero-content h2','academia .academia-hero-content h2','equipos .equipos-hero-content h2','faq .atlas-page-heading h2'];
- const hints=['с приветствием','с городскими локациями','с сюжетным архивом','с академией','с командами','с частыми вопросами'];
+ const spots=['inicio .atlas-hero h1','ciudad .ciudad-section-head h3','trama .trama-hero-content h2','academia .academia-hero-content h2','equipos .equipos-hero-content h2','faq .atlas-page-heading h2','facultades .atlas-facultades-hero h2','personajes .atlas-personajes-hero h2','expediente .expediente-hero-copy h2','foro .foro-hero-copy h2','jugadores .atlas-player-catalog-head h2','games .atlas-games-heading h2'];
+ const hints=['с приветствием','с городскими локациями','с сюжетным архивом','с академией','с командами','с частыми вопросами','с факультетами','с каталогом персонажей','с досье','с форумом','со списком игроков','с играми'];
  const uid=()=>window.ATLAS_CURRENT_SESSION?.user?.id||'';
  let user=null,found=[],busy=false,timer,epoch=0;
  function say(title,body){
@@ -25167,13 +25167,13 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
      const done=found.includes(i+1);
      if(b.dataset.count===String(found.length)&&b.dataset.done===String(done))return;
      b.dataset.count=String(found.length);b.dataset.done=String(done);
-     b.title=done?'Ёлочка найдена · '+found.length+'/6':'Найти ёлочку';
+     b.title=done?'Ёлочка найдена · '+found.length+'/12':'Найти ёлочку';
      b.setAttribute('aria-label',b.title);
      b.querySelector('svg').style.filter=done?'sepia(1) saturate(3) brightness(1.35)':'';
    });
  }
  async function collect(id){
-   if(!uid())return say('Шесть месяцев — шесть ёлочек','Войди в ATLAS и нажми на ёлочку, чтобы сохранить находку в профиле.');
+   if(!uid())return say('Двенадцать ёлочек','Войди в ATLAS и нажми на ёлочку, чтобы сохранить находку в профиле.');
    if(uid()!==user)sync();
    if(busy)return;
    const version=epoch;
@@ -25186,8 +25186,8 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
      found=data;
      paint();
      if(!id)return;
-     if(found.length===6)say('★ Хранитель зимней Кастельмары','Все шесть ёлочек найдены! Редкая ачивка уже в профиле.');
-     else say((repeat?'Уже найдена':'Ёлочка найдена!')+' · '+found.length+'/6',repeat?'Поищи рядом '+hints[spots.findIndex((_,i)=>!found.includes(i+1))]+'.':'Шесть месяцев вместе — шесть ёлочек в ATLAS. Собери все и получи редкую ачивку. Нажми ещё раз для подсказки.');
+     if(found.length===12)say('★ Хранитель зимней Кастельмары','Все двенадцать ёлочек найдены! Редкая ачивка уже в профиле.');
+     else say((repeat?'Уже найдена':'Ёлочка найдена!')+' · '+found.length+'/12',repeat?'Поищи рядом '+hints[spots.findIndex((_,i)=>!found.includes(i+1))]+'.':'В ATLAS спрятано 12 ёлочек. Собери все и получи редкую ачивку. Нажми ещё раз для подсказки.');
    }catch{
      if(id&&version===epoch)say('Не удалось проверить находку','Проверь соединение и нажми на ёлочку ещё раз.');
    }finally{if(version===epoch)busy=false}
