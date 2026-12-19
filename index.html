@@ -25156,6 +25156,10 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
 </style>
 <script>
 (()=>{
+ const deadline=Date.parse('2027-02-01T00:00:00+01:00'); // Europe/Madrid
+ if(Date.now()>=deadline)return;
+ const lifetime=new AbortController();
+ const events={signal:lifetime.signal};
  const lights=document.createElement('div');
  lights.id='atlas-lights';
  lights.setAttribute('aria-hidden','true');
@@ -25180,7 +25184,7 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
  let lastWidth=document.documentElement.clientWidth;
  window.addEventListener('resize',()=>{
    if(lastWidth!==document.documentElement.clientWidth){lastWidth=document.documentElement.clientWidth;drawLights()}
- });
+ },events);
  const chain=document.createElement('button');
  chain.id='atlas-chain';
  chain.type='button';
@@ -25234,8 +25238,8 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
  selectMode(mode);
  menu(false);
  toggle.onclick=()=>menu(box.hidden);
- document.addEventListener('pointerdown',e=>{if(!box.hidden&&!box.contains(e.target)&&!toggle.contains(e.target))menu(false)});
- document.addEventListener('keydown',e=>{if(!box.hidden&&e.key==='Escape'){menu(false);toggle.focus()}});
+ document.addEventListener('pointerdown',e=>{if(!box.hidden&&!box.contains(e.target)&&!toggle.contains(e.target))menu(false)},events);
+ document.addEventListener('keydown',e=>{if(!box.hidden&&e.key==='Escape'){menu(false);toggle.focus()}},events);
  // Traditional carol in C, 3/4. Render once on first play.
  function carol(ctx,id){
    const rate=24000,beat=id==='bells'?.49:id==='night'?.82:.65;
@@ -25459,16 +25463,40 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
    }finally{if(version===epoch)busy=false}
  }
  function sync(){
+   if(Date.now()>=deadline){finishWinter();return}
    if(user!==uid()){
      epoch++;user=uid();found=[];busy=false;note.hidden=true;
      if(user)collect(0);
    }
    paint();
  }
- sync();
  const holder=document.getElementById('atlas-pages-holder');
- if(holder)new MutationObserver(sync).observe(holder,{childList:true});
- setInterval(sync,1500);
+ const observer=new MutationObserver(sync);
+ let alarm;
+ const refresh=setInterval(sync,1500);
+ function finishWinter(){
+   if(lifetime.signal.aborted)return;
+   lifetime.abort();
+   observer.disconnect();
+   clearInterval(refresh);
+   clearTimeout(alarm);
+   clearTimeout(timer);
+   epoch++;
+   resetSong();
+   if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{});
+   for(const el of [lights,chain,toggle,box,note,...document.querySelectorAll('#atlas-app .winter-fir')])el.remove();
+ }
+ function scheduleEnd(){
+   clearTimeout(alarm);
+   const remaining=deadline-Date.now();
+   if(remaining<=0)return finishWinter();
+   alarm=setTimeout(scheduleEnd,Math.min(remaining,86400000));
+ }
+ if(holder)observer.observe(holder,{childList:true});
+ document.addEventListener('visibilitychange',scheduleEnd,events);
+ window.addEventListener('pageshow',scheduleEnd,events);
+ scheduleEnd();
+ sync();
 })();
 </script>
 </body>
