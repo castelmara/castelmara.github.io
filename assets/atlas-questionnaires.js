@@ -52,7 +52,9 @@
  };
  function mergeProfile(base,content,documentText,portrait){
    const kind=kinds[content.kind],parsed=parseQuestionnaire(documentText);
-   content=kind?{...parsed,...content}:{...content,...parsed};
+   const corrected=content._correctedFields||{};
+   const explicit=Object.fromEntries(Object.keys(corrected).map(k=>[k,content[k]]));
+   content=kind?{...parsed,...content}:{...content,...parsed,...explicit};
    const c=JSON.parse(JSON.stringify(base));c.profile=c.profile||{};
    c.profile.overview=c.profile.overview||{};c.profile.overview.mainInfo=c.profile.overview.mainInfo||{};
    c.profile.dossier=c.profile.dossier||{};
@@ -60,6 +62,8 @@
      if(longKeys.includes(key))c.profile.dossier[key]={text:content[key]};
      else c.profile.overview.mainInfo[key]=content[key];
    }
+   if(!kind&&corrected.fullName)Object.assign(c,{name:content.fullName,fullName:content.fullName,cardName:content.fullName});
+   if(!kind&&corrected.originalName)Object.assign(c,{originalName:content.originalName,cardName:content.originalName||c.name});
    if(kind){
      Object.assign(c,{category:kind[1],type:kind[2],name:content.fullName,fullName:content.fullName,
        originalName:content.originalName||'',cardName:content.originalName||content.fullName,
@@ -73,7 +77,7 @@
  const documentModule=new URL('./atlas-questionnaire-documents.mjs',document.currentScript.src).href;
  let reader=null,readerEpoch=0,editorState=null;
  function clearReader(){++readerEpoch;reader?.destroy();reader=null;editorState=null}
- function mayLeave(){const text=dialog?.querySelector('[data-q-editor]');return !text||!editorState||text.value===editorState.saved||confirm('Выйти без сохранения правок текста?')}
+ function mayLeave(){if(dialog?.querySelector("form[data-dirty]"))return confirm("Выйти без сохранения исправлений?");const text=dialog?.querySelector('[data-q-editor]');return !text||!editorState||text.value===editorState.saved||confirm('Выйти без сохранения правок текста?')}
  const client=()=>window.ATLAS_SUPABASE,uid=()=>window.ATLAS_CURRENT_SESSION?.user?.id||'';
  const checked=async q=>{const r=await q;if(r.error)throw r.error;return r.data};
  const local=id=>[...(window.ATLAS_CHARACTERS||[]),...(window.ATLAS_CARD_ONLY||[]),...(window.ATLAS_CHARACTER_DIRECTORY||[])].find(c=>c.id===id);
@@ -130,12 +134,13 @@
  async function showList(){
    clearReader();dialog.classList.remove('is-review');
    const d=dialog,user=uid();message('Загружаем…');
-   let q=client().from('atlas_questionnaire_submissions').select('*').order('created_at',{ascending:false});if(mode==='mine')q=q.eq('actor_id',user);else if(delegated())q=q.eq('status','pending').neq('actor_id',user);
+   const approved=mode==='approved'&&canReview();
+   let q=approved?client().from('atlas_questionnaire_publications').select('*').order('published_at',{ascending:false}):client().from('atlas_questionnaire_submissions').select('*').order('created_at',{ascending:false});if(mode==='mine')q=q.eq('actor_id',user);else if(!approved&&delegated())q=q.eq('status','pending').neq('actor_id',user);
    const result=[];for(let offset=0;;offset+=100){const part=await checked(q.range(offset,offset+99));result.push(...part);if(part.length<100)break}
    if(dialog!==d||uid()!==user)return;rows=result;
-   d.querySelector('[data-q-body]').innerHTML='<nav><button type="button" data-q-mode="mine">Мои заявки</button>'+(canReview()?'<button type="button" data-q-mode="review">'+(delegated()?'На проверке':'Проверка и история')+'</button>':'')+'</nav>'+
+   d.querySelector('[data-q-body]').innerHTML='<nav><button type="button" data-q-mode="mine">Мои заявки</button>'+(canReview()?'<button type="button" data-q-mode="review">'+(delegated()?'На проверке':'Проверка и история')+'</button><button type="button" data-q-mode="approved">Одобренные</button>':'')+'</nav>'+
      (mode==='mine'?'<button type="button" data-q-new>＋ Подать анкету</button>':'')+
-     (rows.length?rows.map(r=>'<button class="atlas-q-row" type="button" data-q-view="'+esc(r.id)+'"><strong>'+esc(r.content.fullName||title(r.character_id))+'</strong><span>'+statuses[r.status]+' · '+new Date(r.created_at).toLocaleDateString('ru')+'</span></button>').join(''):'<p>Заявок пока нет.</p>');message('');
+     (rows.length?rows.map(r=>approved?'<button type="button" class="atlas-q-row" data-q-correct="'+esc(r.submission_id)+'"><strong>'+esc(r.content.fullName||title(r.character_id))+'</strong><span>Изменить анкету и профиль</span></button>':'<button class="atlas-q-row" type="button" data-q-view="'+esc(r.id)+'"><strong>'+esc(r.content.fullName||title(r.character_id))+'</strong><span>'+statuses[r.status]+' · '+new Date(r.created_at).toLocaleDateString('ru')+'</span></button>').join(''):'<p>Заявок пока нет.</p>');message('');
  }
  function form(characterId,copy){
    const id=characterId??(viewer.registration?'new':viewer.characters[0]?.id);
@@ -188,6 +193,72 @@
      const text=dialog.querySelector('[data-q-editor]');if(text&&editorState&&!editorState.ready){text.value=row.edited_text??opened.text;editorState.saved=text.value;editorState.ready=true;text.disabled=false}
    }catch(err){if(version===readerEpoch&&dialog===d){host.textContent='Не удалось открыть файл: '+(err.message||'проверь соединение')+'. Можно повторить открытие.';}throw err}
  }
+ async function portraitPath(f,photo){
+       if(!['image/jpeg','image/png','image/webp'].includes(photo.type))throw Error('Выбери фото в формате JPEG, PNG или WebP.');
+       const input=f.elements.photo;
+       if(input.uploadedFile===photo)return input.uploadedPath;
+       else {
+         const bitmap=await createImageBitmap(photo);
+         try{
+           const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');
+           canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+           canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+           const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.88));
+           if(!blob)throw Error('Не удалось обработать фото.');
+           const path=uid()+'/'+crypto.randomUUID()+(blob.type==='image/webp'?'.webp':'.png');
+           await checked(client().storage.from('atlas-questionnaires').upload(path,blob,{contentType:blob.type,upsert:false}));
+           input.uploadedFile=photo;input.uploadedPath=path;return path;
+         }finally{bitmap.close()}
+       }
+ }
+ function correct(row){
+   if(!row||!canReview()||uid()!==viewer.id||busy)return;
+   const user=uid(),d=dialog,c=row.content;
+   clearReader();
+   const original=row.document_text??'';
+   const parsed=parseQuestionnaire(original);
+   const fields=Object.entries(infoLabels).map(([key,label])=>'<label>'+label+'<input name="'+key+'" maxlength="2000" '+(key==='fullName'?'required':'')+' value="'+esc(c[key]??'')+'" placeholder="'+esc(parsed[key]||'')+'"></label>').join('');
+   const extra=c.kind?'<label>Категория<select name="kind">'+Object.entries(kinds).map(([key,[label]])=>'<option value="'+key+'" '+(key===c.kind?'selected':'')+'>'+label+'</option>').join('')+'</select></label><label>Заменить портрет<input type="file" name="photo" accept="image/png,image/jpeg,image/webp"></label>':'';
+   d.querySelector('[data-q-body]').innerHTML='<button type="button" data-q-back>← Одобренные</button><h3>'+esc(c.fullName)+'</h3><form data-correct><details open><summary style="cursor:pointer">Профиль персонажа</summary>'+extra+fields+'</details><label>Текст одобренной анкеты<textarea data-q-editor rows="16" maxlength="160000">'+esc(original)+'</textarea></label><small>Правки появятся на сайте сразу. Исходный файл сохранится.</small><details><summary>Оригинальный файл</summary><div data-q-document></div></details><button type="submit">Сохранить исправления</button></form>';
+   d.scrollTop=0;message('');
+   const f=d.querySelector('[data-correct]'),area=f.querySelector('textarea');
+   editorState={ready:true,saved:original};
+   f.oninput=()=>f.dataset.dirty='1';
+   if(row.file_path&&!original){
+     area.disabled=true;editorState.ready=false;message('Загружаем текст из файла…');
+     openAttached(row).then(()=>{if(d.contains(f))message('')}).catch(()=>{if(d.contains(f)){area.disabled=false;editorState.ready=true;message('Текст не извлечён. Можно ввести его вручную или изменить только профиль.')}});
+   }else if(row.file_path){
+     f.querySelector('[data-q-document]').parentNode.ontoggle=e=>{if(e.target.open&&!reader)openAttached(row).catch(err=>message(err.message))};
+   }
+   f.onsubmit=async e=>{
+     e.preventDefault();
+     if(busy||uid()!==user||!canReview())return;
+     if(!editorState?.ready){message('Подожди загрузки текста.');return}
+     const patch={};
+     for(const k of [...Object.keys(infoLabels),'kind']){
+       const el=f.elements.namedItem(k);
+       if(el&&el.value.trim()!==String(c[k]??'').trim())patch[k]=el.value.trim();
+     }
+     const text=area.value!==editorState.saved?area.value:null;
+     const photo=f.elements.photo?.files[0];
+     if(text===null&&!photo&&!Object.keys(patch).length){message('Изменений нет.');return}
+     if(text!==null&&!text.trim()){message('Текст анкеты не может быть пустым.');return}
+     lock(true);message('Сохраняем…');
+     try{
+       if(photo)patch.photoPath=await portraitPath(f,photo);
+       if(uid()!==user)return;
+       await checked(client().rpc('atlas_correct_publication',{p_submission:row.submission_id,p_version:row.published_at,p_changes:patch,p_text:text}));
+       if(uid()!==user||dialog!==d)return;
+       delete f.dataset.dirty;clearReader();
+       try{
+         await loadPublic();
+         if(document.getElementById('atlasCharacterProfileRoot')?.dataset.communityId===row.character_id)window.atlasOpenCharacter?.(row.character_id);
+         await showList();message('Анкета и профиль обновлены.');
+       }catch{message('Правки сохранены. Обнови страницу, чтобы увидеть их.')}
+     }catch(err){if(dialog===d)message(err.message||'Не удалось сохранить изменения.')}
+     finally{lock(false)}
+   };
+ }
  async function submit(e){e.preventDefault();if(busy)return;const f=e.target,user=uid();if(!user||viewer.id!==user)return;
    const id=f.elements.character.value,fresh=id==='new',content={};
    for(const key of Object.keys(fresh?infoLabels:headerLabels)){
@@ -210,20 +281,7 @@
    try{
      if(fresh){
        content.kind=f.elements.kind.value;
-       if(!['image/jpeg','image/png','image/webp'].includes(photo.type))throw Error('Выбери фото в формате JPEG, PNG или WebP.');
-       const input=f.elements.photo;
-       if(input.uploadedFile===photo)content.photoPath=input.uploadedPath;
-       else {
-         const bitmap=await createImageBitmap(photo);
-         try{
-           const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');
-           canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-           canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
-           const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.88));
-           if(!blob)throw Error('Не удалось обработать фото.');
-           content.photoPath=await upload(input,blob.type==='image/webp'?'webp':'png',blob.type,blob);
-         }finally{bitmap.close()}
-       }
+       content.photoPath=await portraitPath(f,photo);
      }
      const path=await upload(f.elements.file,ext,types[ext],file);
      if(uid()!==user)throw Error('Аккаунт изменился. Открой форму заново.');
@@ -244,7 +302,8 @@
    try{
      if('qLaunch' in d){if(!uid()||busy)return;const user=uid();await loadViewer();if(uid()!==user)return;shell();mode='mine';if(d.qLaunch)form(d.qLaunch);else await showList()}
      else if('qClose' in d)close();else if('qBack' in d){if(mayLeave())await showList()}
-     else if(d.qMode){mode=d.qMode==='review'&&canReview()?'review':'mine';await showList()}
+     else if(d.qMode){mode=canReview()&&['review','approved'].includes(d.qMode)?d.qMode:'mine';await showList()}
+     else if(d.qCorrect&&mode==='approved')correct(rows.find(r=>r.submission_id===d.qCorrect));
      else if('qNew' in d)form();else if(d.qView)view(d.qView);
      else if(d.qTab){dialog.querySelectorAll('[data-q-pane]').forEach(p=>p.hidden=p.dataset.qPane!==d.qTab);dialog.querySelectorAll('[data-q-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b===e.target.closest('button'))))}
      else if('qPreview' in d){const preview=dialog.querySelector('[data-q-preview-body]'),label=dialog.querySelector('.atlas-q-editor-label');preview.hidden=!preview.hidden;label.hidden=!preview.hidden;if(!preview.hidden)preview.innerHTML=dossierMarkup(dialog.querySelector('[data-q-editor]').value);b.textContent=preview.hidden?'Предпросмотр':'Редактировать'}
