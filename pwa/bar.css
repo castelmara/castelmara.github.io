@@ -1,0 +1,43 @@
+#atlas-mobile-bar { display: none; }
+@media (max-width: 860px) {
+  #atlas-app { --bar-height: calc(62px + env(safe-area-inset-bottom, 0px)); }
+  #atlas-app:not(.is-personality-app):not([data-direct-keyboard="true"]):not(:has(#atlas-page-direct.active .is-mobile-chat)) {
+    padding-bottom: var(--bar-height);
+  }
+  #atlas-app .atlas-page-top-btn { bottom: calc(var(--bar-height) + 12px); }
+  #atlas-app:not(.sidebar-open):not(.is-personality-app):not([data-direct-keyboard="true"]):not(:has(#atlas-page-direct.active .is-mobile-chat)) > #atlas-mobile-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 100;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 18px #090d1109;
+  }
+  #atlas-mobile-bar button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 61px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  #atlas-mobile-bar svg { width: 22px; height: 22px; }
+  #atlas-mobile-bar button:active,
+  #atlas-app:has(.atlas-nav-item.active[data-page="personajes"]) #atlas-mobile-bar .characters,
+  #atlas-app:has(.atlas-nav-item.active[data-page="direct"]) #atlas-mobile-bar .direct {
+    color: var(--accent);
+    box-shadow: inset 0 2px var(--accent);
+  }
+}
