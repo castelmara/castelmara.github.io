@@ -25130,6 +25130,9 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
 #atlas-mode-box{position:fixed;right:12px;top:48px;z-index:10001;background:#142326;color:#fff8e7;padding:12px;border:1px solid #967947;border-radius:18px;box-shadow:0 8px 30px #0005;width:220px;max-height:calc(100dvh - 70px);overflow:auto;box-sizing:border-box;font:14px system-ui}
 #atlas-carol{border-top:1px solid #ffffff30;margin-top:8px;padding-top:6px}
 #atlas-carol small,#atlas-carol label{display:block;margin:0 10px 8px;color:#ddd9c7;font-size:12px}
+#atlas-mode-box{width:min(278px,calc(100vw - 24px))}
+#atlas-carol select{width:100%;box-sizing:border-box;background:#24383b;color:#fff6e1;border:1px solid #ac925c;border-radius:9px;padding:9px 5px;font:14px system-ui;margin:0 0 7px}
+#atlas-carol a{color:#ffda91}
 #atlas-carol output{float:right}
 #atlas-carol input{display:block;width:100%;margin:5px 0 0;accent-color:#ffda91;cursor:pointer}
 #atlas-mode-box #atlas-carol button{color:#ffda91;background:#ffffff0d;margin-bottom:10px}
@@ -25234,8 +25237,25 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
  document.addEventListener('pointerdown',e=>{if(!box.hidden&&!box.contains(e.target)&&!toggle.contains(e.target))menu(false)});
  document.addEventListener('keydown',e=>{if(!box.hidden&&e.key==='Escape'){menu(false);toggle.focus()}});
  // Traditional carol in C, 3/4. Render once on first play.
- function carol(ctx){
-   const rate=24000,beat=.65;
+ function carol(ctx,id){
+   const rate=24000,beat=id==='bells'?.49:id==='night'?.82:.65;
+   const tunes={
+     bells:[
+       [48,'64 64 64:2'],[48,'64 64 64:2'],[48,'64 67 60 62'],[48,'64:4'],
+       [53,'65 65 65 65'],[48,'65 64 64 64:.5 64:.5'],[50,'64 62 62 64'],[43,'62:2 67:2'],
+       [48,'64 64 64:2'],[48,'64 64 64:2'],[48,'64 67 60 62'],[48,'64:4'],
+       [53,'65 65 65 65'],[48,'65 64 64 64:.5 64:.5'],[43,'67 67 65 62'],[48,'60:4']
+     ],
+     night:[
+       [48,'67:1.5 69:.5 67'],[48,'64:3'],[48,'67:1.5 69:.5 67'],[48,'64:3'],
+       [43,'74:2 74'],[43,'71:3'],[48,'72:2 72'],[48,'67:3'],
+       [53,'69:2 69'],[53,'72:1.5 71:.5 69'],[48,'67:1.5 69:.5 67'],[48,'64:3'],
+       [53,'69:2 69'],[53,'72:1.5 71:.5 69'],[48,'67:1.5 69:.5 67'],[48,'64:3'],
+       [43,'74:2 74'],[43,'77:1.5 74:.5 71'],[48,'72:3'],[45,'76:3'],
+       [48,'72 67 64'],[43,'67:1.5 65:.5 62'],[48,'60:3'],[48,'']
+     ]
+   };
+   const tune=tunes[id],meter=id==='bells'?4:3;
    const bars=[
      [48,55,64,'72 72 74 72 71'],[53,60,69,'69:2 69'],
      [50,57,66,'74 74 76 74 72'],[43,55,59,'71:2 67'],
@@ -25246,7 +25266,7 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
      [50,57,66,'74 76 74'],[53,60,69,'72:2 69'],
      [43,55,59,'67 67 69 74 71'],[48,55,64,'72:3']
    ];
-   const buffer=ctx.createBuffer(1,Math.round(54*beat*rate),rate);
+   const buffer=ctx.createBuffer(1,Math.round((tune?tune.length*meter+4:54)*beat*rate),rate);
    const samples=buffer.getChannelData(0);
    function pluck(pitch,start,amp,tail){
      const hz=440*2**((pitch-69)/12),offset=Math.round(start*beat*rate);
@@ -25256,6 +25276,22 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
        const env=Math.min(t/.012,1)*Math.exp(-6*t/tail)*Math.min(1,(tail-t)*20);
        samples[offset+i]+=amp*env*(Math.sin(p)+.24*Math.sin(2.002*p)+.105*Math.exp(-6*t)*Math.sin(4.015*p));
      }
+   }
+   if(tune){
+     tune.forEach(([root,notes],i)=>{
+       if(!notes)return;
+       const start=i*meter;
+       pluck(root,start,.16,2.5);
+       pluck(root+7,start+1,.09,1.7);
+       pluck(root+12,start+2,.07,1.8);
+       let at=start;
+       for(const token of notes.split(' ')){
+         const [pitch,length=1]=token.split(':').map(Number);
+         pluck(pitch+12,at,.37,id==='night'?2.7:1.5);
+         at+=length;
+       }
+     });
+     return buffer;
    }
    pluck(67,0,.37,1.8);
    bars.forEach(([bass,mid,high,notes],i)=>{
@@ -25275,7 +25311,7 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
  }
  const music=document.createElement('div');
  music.id='atlas-carol';
- music.innerHTML='<strong>Музыкальная шкатулка</strong><small>We Wish You a Merry Christmas</small><button type="button">♫ Включить музыку</button><label>Громкость <output></output><input type="range" min="0" max="100" step="1"></label>';
+ music.innerHTML='<strong>Музыкальная шкатулка</strong><select aria-label="Песня"><optgroup label="Без слов"><option value="wish">We Wish You a Merry Christmas</option><option value="bells">Jingle Bells</option><option value="night">Silent Night</option></optgroup><optgroup label="С вокалом · English"><option value="06">Joy to the World</option><option value="09">The First Noel</option><option value="03">God Rest Ye Merry Gentlemen</option></optgroup></select><small></small><button type="button">♫ Включить музыку</button><label>Громкость <output></output><input type="range" min="0" max="100" step="1"></label>';
  box.append(music);
  const play=music.querySelector('button'),volume=music.querySelector('input');
  let ctx,gain,source;
@@ -25288,15 +25324,35 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
  }
  volume.oninput=()=>{adjust();try{localStorage.setItem(volumeKey,volume.value)}catch{}};
  adjust();
+ const choice=music.querySelector('select'),credit=music.querySelector('small');
+ const singers={'06':'Kim Butler','09':'Claire Goget и другие','03':'Diyan'};
+ const songKey='atlas.winter.song';
+ try{
+   const saved=localStorage.getItem(songKey);
+   if([...choice.options].some(o=>o.value===saved))choice.value=saved;
+ }catch{}
+ function describe(){
+   const singer=singers[choice.value];
+   credit.innerHTML=singer?singer+' · <a href="https://librivox.org/christmas-carol-collection-2006/" target="_blank" rel="noopener">LibriVox, 2006</a>':'Без слов · музыкальная шкатулка';
+ }
+ let loading=false,version=0,request;
  function reflect(){
-   const on=ctx?.state==='running';
-   play.textContent=on?'Ⅱ Приостановить музыку':'♫ Включить музыку';
+   const on=source&&ctx?.state==='running';
+   play.textContent=loading?'Отменить загрузку':on?'Ⅱ Приостановить музыку':'♫ Включить музыку';
    toggle.title=on?'Режимы гирлянды · Музыка играет':'Режимы гирлянды и музыка';
    toggle.setAttribute('aria-label',toggle.title);
  }
- reflect();
- play.onclick=async()=>{
-   play.disabled=true;
+ function resetSong(){
+   version++;
+   request?.abort();
+   if(source){source.stop();source.disconnect();source=null}
+   loading=false;
+   reflect();
+ }
+ async function startSong(){
+   const id=choice.value,v=++version;
+   loading=true;
+   reflect();
    try{
      if(!ctx){
        ctx=new (window.AudioContext||window.webkitAudioContext)();
@@ -25306,23 +25362,43 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
        gain.connect(ctx.destination);
        adjust();
      }
-     if(source&&ctx.state==='running')await ctx.suspend();
-     else{
-       const resume=ctx.resume();
-       if(!source){
-         const track=ctx.createBufferSource();
-         track.buffer=carol(ctx);
-         track.loop=true;
-         track.connect(gain);
-         track.start();
-         source=track;
-       }
-       await resume;
-     }
-     reflect();
-   }catch{play.textContent='Повторить запуск музыки'}
-   finally{play.disabled=false}
+     await ctx.resume();
+     if(v!==version||source)return;
+     let buffer;
+     if(singers[id]){
+       request=new AbortController();
+       const response=await fetch('assets/winter/song'+id+'.mp3',{signal:request.signal});
+       if(!response.ok)throw Error();
+       buffer=await ctx.decodeAudioData(await response.arrayBuffer());
+     }else buffer=carol(ctx,id);
+     if(v!==version)return;
+     const track=ctx.createBufferSource();
+     track.buffer=buffer;
+     track.loop=true;
+     track.connect(gain);
+     track.start();
+     source=track;
+     describe();
+   }catch{
+     if(v===version)credit.textContent='Не удалось запустить песню. Попробуй ещё раз.';
+   }finally{if(v===version){loading=false;reflect()}}
+ }
+ choice.onchange=()=>{
+   const active=loading||(source&&ctx.state==='running');
+   resetSong();
+   describe();
+   try{localStorage.setItem(songKey,choice.value)}catch{}
+   if(active)startSong();
  };
+ play.onclick=async()=>{
+   if(loading)return resetSong();
+   if(source&&ctx.state==='running'){
+     await ctx.suspend();
+     reflect();
+   }else startSong();
+ };
+ describe();
+ reflect();
  document.body.append(chain,toggle,box);
  const note=document.createElement('div');
  note.id='atlas-winter-note';
