@@ -1,7 +1,8 @@
-"""Local Chromium integration test for the isolated PWA layer (no Supabase calls).
+"""Local Chromium/WebKit integration test for the isolated PWA layer (no Supabase calls).
 
 Requires Python playwright and Chromium. Run from the repository root:
   python tests/test_pwa.py
+Set PWA_BROWSER=webkit to run with Playwright WebKit.
 Set CHROMIUM_PATH if the binary is not at /usr/bin/chromium.
 """
 import contextlib
@@ -34,6 +35,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
     def do_GET(self):
+        if getattr(self.server, "offline", False):
+            self.close_connection = True
+            return
+        if self.path.endswith(("/manifest.webmanifest", "/pwa/offline.html")) and "preview=ok" not in self.headers.get("Cookie", ""):
+            self.send_error(403)
+            return
         if self.path.endswith("/private-test"):
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -63,26 +70,42 @@ def test(browser, root, path):
         t = threading.Thread(target=server.serve_forever, daemon=True)
         t.start()
         try:
+            webkit = browser.name == "webkit"
             url = f"http://127.0.0.1:{server.server_port}/" + (path.strip("/") + "/" if path else "")
-            ctx = browser.new_context(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True)
+            # Chromium rejects PWA installation in an incognito context.
+            ctx = browser.launch_persistent_context(
+                "", executable_path=(os.getenv("WEBKIT_PATH") if webkit else
+                                     os.getenv("CHROMIUM_PATH", "/usr/bin/chromium")),
+                viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+            )
+            ctx.add_cookies([dict(name="preview", value="ok", url=url, httpOnly=True)])
             page = ctx.new_page()
             page.goto(url)
             wait_controller(page)
             assert page.locator("h1").inner_text() == "ATLAS online"
             manifest = page.evaluate("async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json()")
             assert urljoin(url, manifest["start_url"]) == url
-            cdp = ctx.new_cdp_session(page)
-            errors = cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]
-            assert not errors, errors
+            if not webkit:
+                cdp = ctx.new_cdp_session(page)
+                errors = cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]
+                assert not errors, errors
             assert page.evaluate("async () => (await (await fetch('private-test')).json()).private") == "mock"
             entries = cache_entries(page)
             assert len(entries) == 1 and entries[0]["urls"] == [url + "pwa/offline.html"], entries
-            ctx.set_offline(True)
-            page.reload()
+            if webkit:
+                # WebKit's offline emulation can abort before SW dispatch.
+                server.offline = True
+                page.goto(url + "?connection=lost")
+            else:
+                ctx.set_offline(True)
+                page.reload()
             assert page.locator("h1").inner_text() == "Нет подключения к интернету"
             assert page.locator("#retry").is_visible()
             assert page.evaluate("async () => { try { await fetch('private-test'); return false; } catch { return true; }}")
-            ctx.set_offline(False)
+            if webkit:
+                server.offline = False
+            else:
+                ctx.set_offline(False)
             page.locator("#retry").click()
             page.wait_for_selector("#draft")
             assert page.locator("h1").inner_text() == "ATLAS online"
@@ -100,13 +123,12 @@ def test(browser, root, path):
             fresh.wait_for_function("async () => (await caches.keys()).some(k => k.endsWith(':v2')) && !(await caches.keys()).some(k => k.endsWith(':v1'))")
             assert cache_entries(fresh)[0]["urls"] == [url + "pwa/offline.html"]
             ctx.close()
-            print(f"PASS {path or '/'}: installability, cache isolation, offline/retry, safe update")
+            print(f"PASS {browser.name} {path or '/'}: manifest, cache isolation, offline/retry, safe update")
         finally:
             server.shutdown()
             t.join()
 
 with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
-    browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH", "/usr/bin/chromium"), args=["--no-sandbox"])
+    browser = {"webkit": p.webkit, "chromium": p.chromium}[os.getenv("PWA_BROWSER", "chromium")]
     test(browser, Path(tmp) / "root", "")
     test(browser, Path(tmp) / "nested", "preview/atlas")
-    browser.close()

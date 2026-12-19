@@ -39,7 +39,10 @@ async function test(scope) {
   entries.set('other-app-cache', new Map());
   await dispatch('install');
   assert.equal(requests[0].request, scope + 'pwa/offline.html');
-  assert.equal(requests[0].options.credentials, 'omit');
+  assert.equal(requests[0].options.credentials, 'same-origin');
+  const digest = require('node:crypto').createHash('sha256')
+    .update(fs.readFileSync('pwa/offline.html')).digest('base64');
+  assert.equal(requests[0].options.integrity, 'sha256-' + digest);
   await dispatch('activate');
   assert.equal(claims, 1);
   assert.deepEqual([...entries.keys()].sort(), [prefix + 'v1', 'other-app-cache'].sort());

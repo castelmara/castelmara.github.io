@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <!-- ATLAS PWA: installable without changing the existing application -->
-  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="manifest" crossorigin="use-credentials" href="manifest.webmanifest">
   <meta name="theme-color" content="#090d11">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ATLAS">
@@ -25194,6 +25194,8 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
 #atlas-mode-box button:hover{background:#ffffff14}
 #atlas-mode-box button[aria-pressed=true]{background:#ffe2a5;color:#172426}
 #atlas-mode-box button[aria-pressed=true]::after{content:'✓';float:right}
+/* Keep both winter controls above the account and notification buttons. */
+body:has(> #atlas-chain) #atlas-app .atlas-topbar{padding-top:46px!important}
 #atlas-chain{position:fixed;top:0;right:3px;width:38px;height:44px;z-index:10000;cursor:pointer;padding:0;border:none;background:none;box-shadow:none;touch-action:none;user-select:none}
 #atlas-chain svg{display:block;overflow:visible;pointer-events:none;filter:drop-shadow(0 1px 2px #30220b88);transition:transform .32s cubic-bezier(.2,1.6,.4,1)}
 #atlas-chain:active svg{transform:translateY(9px);transition-duration:.12s}

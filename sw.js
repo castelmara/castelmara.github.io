@@ -11,7 +11,10 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const response = await fetch(offlineURL, {
       cache: 'no-store',
-      credentials: 'omit',
+      // A private preview requires its origin cookie. Pin the public file
+      // so an auth screen or personalized response can never be cached.
+      credentials: 'same-origin',
+      integrity: 'sha256-hORh/vk6G1FvVhrwXOON16TzQGPjuXSD7ex4G5UVAcA=',
       redirect: 'error'
     });
     if (!response.ok) throw new Error('ATLAS offline page unavailable');
