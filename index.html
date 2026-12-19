@@ -16803,6 +16803,14 @@ Leon remains in data/leon.js, but now uses the same card/profile engine as every
   cursor: pointer;
 }
 
+#atlas-app #atlas-page-expediente .expediente-portrait {
+  display:block;
+  width:min(100%,240px);
+  height:auto;aspect-ratio:961 / 1200;
+  margin:0 auto 20px;
+  border-radius:14px;
+}
+
 #atlas-app #atlas-page-expediente .expediente-modal-title {
   margin: 0 0 18px;
 }
@@ -17171,6 +17179,7 @@ Leon remains in data/leon.js, but now uses the same card/profile engine as every
         "инес — знакомая с факультета журналистики.",
         "группа поддержки castelmara foxes — знакома со всем составом. степень симпатии к отдельно взятым представительницам группы варьируется в зависимости от обстоятельств."
       ],
+      "portrait": "assets/expediente/lucia-maru-carrida.jpg",
       "letterKey": "l"
     }
   ];
@@ -17228,7 +17237,6 @@ Leon remains in data/leon.js, but now uses the same card/profile engine as every
     var modal = document.getElementById("expedienteModal");
     var content = document.getElementById("expedienteModalContent");
     if (!modal || !content || !item) return;
-    modal.querySelector(".expediente-modal-card").scrollTop = 0;
 
     content.innerHTML =
       '<div class="expediente-modal-title">' +
@@ -17237,6 +17245,7 @@ Leon remains in data/leon.js, but now uses the same card/profile engine as every
       '</div>' +
       '<div class="expediente-modal-grid">' +
         '<section class="expediente-modal-box">' +
+          (item.portrait ? '<img class="expediente-portrait" src="' + esc(item.portrait) + '" alt="' + esc(item.name) + '" width="961" height="1200">' : '') +
           '<h4>основная запись</h4>' +
           '<p><strong>роль:</strong> ' + esc(item.role) + '</p>' +
           nl2p(item.about) +
@@ -17257,6 +17266,7 @@ Leon remains in data/leon.js, but now uses the same card/profile engine as every
       '</div>';
 
     modal.classList.add("is-open");
+    modal.querySelector(".expediente-modal-card").scrollTop = 0;
     modal.setAttribute("aria-hidden", "false");
     document.documentElement.style.overflow = "hidden";
   }
