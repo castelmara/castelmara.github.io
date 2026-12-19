@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "ATLAS Mobile",
+  "short_name": "ATLAS",
+  "description": "Внутренний портал Кастельмары",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090d11",
+  "theme_color": "#090d11",
+  "icons": [
+    {"src": "pwa/icons/atlas-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "pwa/icons/atlas-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "pwa/icons/atlas-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
