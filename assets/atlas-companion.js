@@ -245,6 +245,8 @@
 
   function clamp(x,y){
     var vp=viewportSize(), s=petSize(), pad=8;
+    var bar=document.getElementById('atlas-mobile-bar');
+    if(bar) vp.h-=bar.offsetHeight;
     return {
       x:Math.max(pad,Math.min(vp.w-s-pad,x)),
       y:Math.max(70,Math.min(vp.h-s-pad,y))

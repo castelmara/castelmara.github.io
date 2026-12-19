@@ -8,9 +8,9 @@
   #atlas-app:not(.sidebar-open):not(.is-personality-app):not([data-direct-keyboard="true"]):not(:has(#atlas-page-direct.active .is-mobile-chat)) > #atlas-mobile-bar {
     position: fixed;
     inset: auto 0 0;
-    z-index: 100;
+    z-index: 8501;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     background: var(--panel);
     border-top: 1px solid var(--line);
@@ -28,12 +28,16 @@
     background: transparent;
     color: var(--ink);
     font-family: inherit;
-    font-size: 11px;
+    font-size: clamp(9px, 2.8vw, 11px);
+    white-space: nowrap;
+    min-width: 0;
     font-weight: 600;
     cursor: pointer;
     touch-action: manipulation;
   }
   #atlas-mobile-bar svg { width: 22px; height: 22px; }
+  #atlas-app:has(#atlas-page-player-profile.active .atlas-player-edit-profile):not(:has(#atlas-page-player-profile [data-player-message])) #atlas-mobile-bar .account,
+  #atlas-app:has(.atlas-nav-item.active[data-page="mi-atlas"]) #atlas-mobile-bar .mine,
   #atlas-mobile-bar button:active,
   #atlas-app:has(.atlas-nav-item.active[data-page="personajes"]) #atlas-mobile-bar .characters,
   #atlas-app:has(.atlas-nav-item.active[data-page="direct"]) #atlas-mobile-bar .direct {
