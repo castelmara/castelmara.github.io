@@ -14,6 +14,27 @@
   function status(text){const el=root()?.querySelector('.games-status');if(el)el.textContent=text;}
   function button(action,text,extra=''){return '<button type="button" data-game-action="'+action+'" '+extra+'>'+text+'</button>';}
   function tabs(){return '<nav class="games-tabs" aria-label="игры">'+[['tetris','тетрис'],['snake','змейка'],['puzzle','пятнашки'],['ttt','крестики-нолики'],['chess','шахматы'],['match3','три в ряд'],['word','слово дня']].map(([id,label])=>button('switch',label,'data-game="'+id+'" aria-pressed="'+(game===id)+'"')).join('')+'</nav>';}
+  function toggleScreen(){
+    const stage=root().querySelector('.games-stage');
+    const dialog=stage.closest('.games-screen');
+    const button=stage.querySelector('[data-game-action="screen"]');
+    if(dialog){
+      dialog.close();
+      dialog.replaceWith(stage);
+      button.textContent='На весь экран';
+      button.focus({preventScroll:true});
+      return;
+    }
+    const screen=document.createElement('dialog');
+    screen.className='games-screen';
+    screen.setAttribute('aria-label',game==='snake'?'Змейка':'Тетрис');
+    screen.addEventListener('cancel',e=>{e.preventDefault();toggleScreen();});
+    stage.replaceWith(screen);
+    screen.append(stage);
+    button.textContent='Свернуть';
+    screen.showModal();
+    button.focus({preventScroll:true});
+  }
   function render(){
     if(!root())return;
     window.AtlasDailyGames?.leave();window.AtlasWordGame?.leave();
@@ -23,10 +44,13 @@
     if(game==='chess'){root().innerHTML=tabs()+'<section class="games-stage"><div id="atlasChessRoot"></div></section>';window.AtlasChessUI?.mount(document.getElementById('atlasChessRoot'));return;}
     window.AtlasChessUI?.leave();
     let html='';
-    if(game==='tetris'||game==='snake')html='<div class="games-toolbar">'+button('start','новая игра')+button('pause',paused?'продолжить':'пауза')+'</div><p class="games-status" role="status"></p><canvas tabindex="0" aria-label="'+(game==='tetris'?'Поле тетриса':'Поле змейки')+'" width="'+(game==='tetris'?240:360)+'" height="'+(game==='tetris'?480:360)+'"></canvas><div class="games-pad">'+[['up',game==='tetris'?'↻':'↑'],['left','←'],['down','↓'],['right','→'],...(game==='tetris'?[['drop','опустить']]:[])].map(([a,l])=>button(a,l,'aria-label="'+({left:'влево',right:'вправо',up:game==='tetris'?'повернуть':'вверх',down:'вниз',drop:'опустить фигуру'}[a])+'"')).join('')+'</div><p class="games-hint"><span class="games-desktop-tip">'+(game==='tetris'?'← → / A D — движение, ↑ / W — поворот, ↓ / S — быстрее, пробел — сброс.':'Стрелки или WASD — движение. Не врезайся в стены и хвост.')+'</span><span class="games-touch-tip">'+(game==='tetris'?'Веди пальцем влево, вправо или вниз. Коснись поля для поворота.':'Веди пальцем по полю, меняя направление без отрыва пальца.')+'</span> При уходе со страницы игра ставится на паузу.</p>';
+    if(game==='tetris'||game==='snake')html='<div class="games-toolbar">'+button('start','новая игра')+button('pause',paused?'продолжить':'пауза')+button('screen',root().querySelector('.games-screen')?'Свернуть':'На весь экран')+'</div><p class="games-status" role="status"></p><div class="games-field"><canvas tabindex="0" aria-label="'+(game==='tetris'?'Поле тетриса':'Поле змейки')+'" width="'+(game==='tetris'?240:360)+'" height="'+(game==='tetris'?480:360)+'"></canvas></div><div class="games-pad">'+[['up',game==='tetris'?'↻':'↑'],['left','←'],['down','↓'],['right','→'],...(game==='tetris'?[['drop','опустить']]:[])].map(([a,l])=>button(a,l,'aria-label="'+({left:'влево',right:'вправо',up:game==='tetris'?'повернуть':'вверх',down:'вниз',drop:'опустить фигуру'}[a])+'"')).join('')+'</div><p class="games-hint"><span class="games-desktop-tip">'+(game==='tetris'?'← → / A D — движение, ↑ / W — поворот, ↓ / S — быстрее, пробел — сброс.':'Стрелки или WASD — движение. Не врезайся в стены и хвост.')+'</span><span class="games-touch-tip">'+(game==='tetris'?'Веди пальцем влево, вправо или вниз. Коснись поля для поворота.':'Веди пальцем по полю, меняя направление без отрыва пальца.')+'</span> При уходе со страницы игра ставится на паузу.</p>';
     if(game==='puzzle')html='<div class="games-toolbar">'+button('start','перемешать')+'</div><p class="games-status" role="status"></p><div class="games-board puzzle">'+Array.from({length:15},(_,i)=>i+1).map(v=>'<button type="button" data-tile-value="'+v+'" style="transform:translate('+((tiles.indexOf(v)%4)*100)+'%,'+(Math.floor(tiles.indexOf(v)/4)*100)+'%)"><span>'+v+'</span></button>').join('')+'</div><p class="games-hint">Собери числа от 1 до 15. Нажимай на плитку рядом с пустой клеткой.</p>';
     if(game==='ttt')html='<div class="games-toolbar">'+button('ai','против компьютера','aria-pressed="'+(mode==='ai')+'"')+button('online','с игроком','aria-pressed="'+(mode==='online')+'"')+'</div>'+tttHtml();
-    root().innerHTML=tabs()+'<section class="games-stage games-stage--'+game+'">'+html+'</section>';
+    const stage='<section class="games-stage games-stage--'+game+'">'+html+'</section>';
+    const screen=root().querySelector('.games-screen');
+    if(screen&&['tetris','snake'].includes(game))screen.innerHTML=stage;
+    else root().innerHTML=tabs()+stage;
     root().querySelectorAll('[data-cell]').forEach((cell,i)=>{if(cell.dataset.mark&&cell.dataset.mark!==oldMarks[i])cell.querySelector('.games-mark')?.classList.add('is-new');});
     if(game==='snake'||game==='tetris')draw();
     if(game==='puzzle')status(E.solved(tiles)?'Собрано! Ходов: '+moves:'Ходов: '+moves);
@@ -120,6 +144,7 @@
     if(b.dataset.tileValue!=null){const next=E.slide(tiles,tiles.indexOf(Number(b.dataset.tileValue)));if(next!==tiles){tiles=next;moves++;root().querySelectorAll('[data-tile-value]').forEach(tile=>{const i=tiles.indexOf(Number(tile.dataset.tileValue));tile.style.transform='translate('+(i%4*100)+'%,'+(Math.floor(i/4)*100)+'%)';});status(E.solved(tiles)?'Собрано! Ходов: '+moves:'Ходов: '+moves);}return;}
     if(b.dataset.cell!=null){const i=Number(b.dataset.cell);if(mode==='online'){action('move',i);return;}if(board[i]||E.outcome(board))return;board[i]='X';if(!E.outcome(board)){const move=E.ai(board);if(move>=0)board[move]='O';}render();return;}
     const a=b.dataset.gameAction;
+    if(a==='screen'){toggleScreen();return;}
     if(a==='switch'){game=b.dataset.game;networkMessage='';reset();return;}
     if(a==='start'){reset();if(['tetris','snake'].includes(game)){paused=false;render();step();}return;}
     if(a==='pause'){if(over)return;if(paused){paused=false;render();step();}else{stop();render();}return;}
@@ -166,9 +191,9 @@
   for(const type of ['pointercancel','lostpointercapture']){
     document.addEventListener(type,e=>{if(gesture?.id===e.pointerId)gesture=null;});
   }
-  document.addEventListener('keydown',e=>{if(!active()||!['tetris','snake'].includes(game)||e.target.closest('input,textarea,select,dialog')||e.ctrlKey||e.metaKey||e.altKey)return;const a={KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down'}[e.code]||{arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',arrowdown:'down',s:'down',' ':'drop'}[e.key.toLowerCase()];if(a){e.preventDefault();control(a);}});
+  document.addEventListener('keydown',e=>{if(!active()||!['tetris','snake'].includes(game)||e.target.closest('input,textarea,select,dialog:not(.games-screen)')||e.ctrlKey||e.metaKey||e.altKey)return;const a={KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down'}[e.code]||{arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',arrowdown:'down',s:'down',' ':'drop'}[e.key.toLowerCase()];if(a){e.preventDefault();control(a);}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();if(active())render();}});
   window.addEventListener('atlasPlayerAuthReady',()=>{epoch++;busy=false;matches=[];players=[];selected='';loadedFor=null;if(active()){render();if(mode==='online')refresh();}});
-  window.atlasRenderGames=function(page){clearInterval(poll);stop();if(page!=='games'){window.AtlasChessUI?.leave();window.AtlasDailyGames?.leave();window.AtlasWordGame?.leave();return;}if(!well||!tiles){tiles=E.puzzle();reset();}else render();if(game==='ttt'&&mode==='online')refresh();poll=setInterval(()=>{if(!active()){clearInterval(poll);stop();return;}if(!document.hidden&&game==='ttt'&&mode==='online')refresh();},3000);};
+  window.atlasRenderGames=function(page){clearInterval(poll);stop();if(page!=='games'){if(root()?.querySelector('.games-screen'))toggleScreen();window.AtlasChessUI?.leave();window.AtlasDailyGames?.leave();window.AtlasWordGame?.leave();return;}if(!well||!tiles){tiles=E.puzzle();reset();}else render();if(game==='ttt'&&mode==='online')refresh();poll=setInterval(()=>{if(!active()){clearInterval(poll);stop();return;}if(!document.hidden&&game==='ttt'&&mode==='online')refresh();},3000);};
   if(active())window.atlasRenderGames('games');
 })();

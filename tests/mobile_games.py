@@ -28,16 +28,16 @@ def serve(route):
 
 def check(browser):
     page = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+    session = page.context.new_cdp_session(page) if browser.browser_type.name == "chromium" else None
     def swipe(points):
-        if browser.browser_type.name == 'chromium':
-            session = page.context.new_cdp_session(page)
+        if session:
             for i, (x, y) in enumerate(points):
                 session.send('Input.dispatchTouchEvent', {
                     'type': 'touchMove' if i else 'touchStart',
                     'touchPoints': [dict(x=x, y=y)]
                 })
             session.send('Input.dispatchTouchEvent', dict(type='touchEnd', touchPoints=[]))
-            session.detach()
+            page.wait_for_timeout(350)
         else:
             page.mouse.move(*points[0])
             page.mouse.down()
@@ -49,7 +49,23 @@ def check(browser):
     page.route('**/*', serve)
     page.goto('http://localhost/')
     page.wait_for_selector('canvas')
-    assert page.locator('.games-pad button:visible').count() == 1
+    def expand(buttons, ratio):
+        assert page.locator('.games-pad button:visible').count() == buttons
+        page.tap('[data-game-action=screen]')
+        page.wait_for_selector('dialog[open]')
+        for width,height in [(320,568),(844,390),(390,844)]:
+            page.set_viewport_size(dict(width=width,height=height))
+            page.wait_for_timeout(150)
+            box=page.locator('canvas').bounding_box()
+            pad=page.locator('.games-pad').bounding_box()
+            assert abs(box['width']/box['height']-ratio)<0.02
+            assert pad['y']+pad['height']<=height+1
+            assert box['height']>=min(height*.46,300)
+        page.tap('[data-game-action=pause]')
+        page.tap('[data-game-action=pause]')
+        assert page.locator('dialog[open]').is_visible()
+
+    expand(5,0.5)
     page.evaluate("""()=>{
       window.moves=[]; window.turns=[];
       for(const key of ['fits','rotate','snakeStep']){
@@ -72,18 +88,28 @@ def check(browser):
     swipe([(x,y), (x-65,y)])
     assert page.evaluate('Math.min(...moves)<=1')
     page.tap('[data-game-action=drop]')
+    page.tap('[data-game-action=screen]')
     page.tap('[data-game=snake]')
-    assert not page.locator('.games-pad').is_visible()
+    expand(4,1)
     page.tap('[data-game-action=start]')
     box = canvas.bounding_box()
     x, y = box['x']+150, box['y']+150
     swipe([(x,y), (x,y-45), (x-45,y-45)])
     page.wait_for_function('turns.some(d=>d.x===-1)')
     assert page.evaluate('turns.some(d=>d.y===-1)')
+    page.wait_for_timeout(250)
+    page.tap('[data-game-action=screen]')
+    page.wait_for_selector("dialog[open]",state="detached")
     page.locator('[data-game=word]').scroll_into_view_if_needed()
     page.wait_for_timeout(350)
     page.tap('[data-game=word]')
     page.wait_for_selector('.word-keyboard')
+    for width in [320,390]:
+        page.set_viewport_size(dict(width=width,height=800))
+        keys=page.locator('.word-keyboard button')
+        assert keys.first.bounding_box()['height']>=50
+        assert keys.first.bounding_box()['x']>=0
+        assert keys.nth(11).evaluate('b=>b.getBoundingClientRect().right')<=width
     assert not page.locator('#atlasWordGamesRoot input, #atlasWordGamesRoot textarea').count()
     page.evaluate("document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'я',bubbles:true}))")
     assert not page.locator('.word-tile').first.text_content()
