@@ -1,6 +1,7 @@
 (function(){
  'use strict';
  let host=null,game=null,mode='daily',length=5,level='normal',draft='',notice='',busy=false,epoch=0;
+ const screenOnly=()=>matchMedia('(pointer: coarse), (max-width: 860px), (display-mode: standalone)').matches;
  const uid=()=>window.ATLAS_CURRENT_SESSION?.user?.id||'';
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const active=()=>host?.isConnected&&document.querySelector('#atlas-page-games.active');
@@ -86,12 +87,15 @@
   else if(e.target.dataset.wordSetting==='level')await changeSettings(length,e.target.value);
  });
  document.addEventListener('keydown',e=>{
-  if(!active()||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.target.closest('button,input,textarea,select,dialog,[contenteditable="true"]'))return;
+  if(screenOnly()||!active()||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.target.closest('button,input,textarea,select,dialog,[contenteditable="true"]'))return;
   if(e.key==='Enter'||e.key==='Backspace'||/^[а-яё]$/i.test(e.key)){e.preventDefault();type(e.key)}
  });
  function reset(){epoch++;busy=false;game=null;draft='';notice='';if(active()){render();if(uid())start()}}
  window.addEventListener('atlasPlayerAuthReady',reset);
  function refreshDay(){if(active()&&!document.hidden&&mode==='daily'&&game?.day!==today()&&!busy)reset()}
  document.addEventListener('visibilitychange',refreshDay);setInterval(refreshDay,60000);
- window.AtlasWordGame={mount(el){host=el;reset()},leave(){remember();epoch++;busy=false;host=null}};
+ window.AtlasWordGame={mount(el){
+   if(screenOnly()&&document.activeElement?.matches('input,textarea,[contenteditable="true"]'))document.activeElement.blur();
+   host=el;reset();
+  },leave(){remember();epoch++;busy=false;host=null}};
 })();

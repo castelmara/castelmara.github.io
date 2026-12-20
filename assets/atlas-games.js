@@ -17,13 +17,13 @@
   function render(){
     if(!root())return;
     window.AtlasDailyGames?.leave();window.AtlasWordGame?.leave();
-    if(game==='word'){window.AtlasChessUI?.leave();root().innerHTML=tabs()+'<section class="games-stage"><div id="atlasWordGamesRoot"></div></section>';window.AtlasWordGame?.mount(document.getElementById('atlasWordGamesRoot'));return;}
+    if(game==='word'){window.AtlasChessUI?.leave();root().innerHTML=tabs()+'<section class="games-stage"><div id="atlasWordGamesRoot" inputmode="none"></div></section>';window.AtlasWordGame?.mount(document.getElementById('atlasWordGamesRoot'));return;}
     if(game==='match3'){window.AtlasChessUI?.leave();root().innerHTML=tabs()+'<section class="games-stage"><div id="atlasDailyGamesRoot"></div></section>';window.AtlasDailyGames?.mount(document.getElementById('atlasDailyGamesRoot'),game);return;}
     const oldMarks=Array.from(root().querySelectorAll('[data-cell]'),cell=>cell.dataset.mark);
     if(game==='chess'){root().innerHTML=tabs()+'<section class="games-stage"><div id="atlasChessRoot"></div></section>';window.AtlasChessUI?.mount(document.getElementById('atlasChessRoot'));return;}
     window.AtlasChessUI?.leave();
     let html='';
-    if(game==='tetris'||game==='snake')html='<div class="games-toolbar">'+button('start','новая игра')+button('pause',paused?'продолжить':'пауза')+'</div><p class="games-status" role="status"></p><canvas tabindex="0" aria-label="'+(game==='tetris'?'Поле тетриса':'Поле змейки')+'" width="'+(game==='tetris'?240:360)+'" height="'+(game==='tetris'?480:360)+'"></canvas><div class="games-pad">'+[['up',game==='tetris'?'↻':'↑'],['left','←'],['down','↓'],['right','→'],...(game==='tetris'?[['drop','опустить']]:[])].map(([a,l])=>button(a,l,'aria-label="'+({left:'влево',right:'вправо',up:game==='tetris'?'повернуть':'вверх',down:'вниз',drop:'опустить фигуру'}[a])+'"')).join('')+'</div><p class="games-hint">'+(game==='tetris'?'← → / A D — движение, ↑ / W — поворот, ↓ / S — быстрее, пробел — сброс.':'Стрелки или WASD — движение. Не врезайся в стены и хвост.')+' На телефоне — кнопки или свайпы по полю.'+(game==='tetris'?' Касание поворачивает фигуру.':'')+' При уходе со страницы игра ставится на паузу.</p>';
+    if(game==='tetris'||game==='snake')html='<div class="games-toolbar">'+button('start','новая игра')+button('pause',paused?'продолжить':'пауза')+'</div><p class="games-status" role="status"></p><canvas tabindex="0" aria-label="'+(game==='tetris'?'Поле тетриса':'Поле змейки')+'" width="'+(game==='tetris'?240:360)+'" height="'+(game==='tetris'?480:360)+'"></canvas><div class="games-pad">'+[['up',game==='tetris'?'↻':'↑'],['left','←'],['down','↓'],['right','→'],...(game==='tetris'?[['drop','опустить']]:[])].map(([a,l])=>button(a,l,'aria-label="'+({left:'влево',right:'вправо',up:game==='tetris'?'повернуть':'вверх',down:'вниз',drop:'опустить фигуру'}[a])+'"')).join('')+'</div><p class="games-hint"><span class="games-desktop-tip">'+(game==='tetris'?'← → / A D — движение, ↑ / W — поворот, ↓ / S — быстрее, пробел — сброс.':'Стрелки или WASD — движение. Не врезайся в стены и хвост.')+'</span><span class="games-touch-tip">'+(game==='tetris'?'Веди пальцем влево, вправо или вниз. Коснись поля для поворота.':'Веди пальцем по полю, меняя направление без отрыва пальца.')+'</span> При уходе со страницы игра ставится на паузу.</p>';
     if(game==='puzzle')html='<div class="games-toolbar">'+button('start','перемешать')+'</div><p class="games-status" role="status"></p><div class="games-board puzzle">'+Array.from({length:15},(_,i)=>i+1).map(v=>'<button type="button" data-tile-value="'+v+'" style="transform:translate('+((tiles.indexOf(v)%4)*100)+'%,'+(Math.floor(tiles.indexOf(v)/4)*100)+'%)"><span>'+v+'</span></button>').join('')+'</div><p class="games-hint">Собери числа от 1 до 15. Нажимай на плитку рядом с пустой клеткой.</p>';
     if(game==='ttt')html='<div class="games-toolbar">'+button('ai','против компьютера','aria-pressed="'+(mode==='ai')+'"')+button('online','с игроком','aria-pressed="'+(mode==='online')+'"')+'</div>'+tttHtml();
     root().innerHTML=tabs()+'<section class="games-stage games-stage--'+game+'">'+html+'</section>';
@@ -48,7 +48,7 @@
     const m=current(),play=mode==='ai'?!E.outcome(b):m?.status==='active'&&m.turn===(m.x_user===uid()?'X':'O')&&!busy;
     return controls+'<p class="games-status" role="status">'+esc(text)+'</p><div class="games-board">'+b.map((v,i)=>'<button type="button" data-cell="'+i+'" aria-label="клетка '+(i+1)+(v?', '+v:'')+'" '+(!play||v?'disabled':'')+' data-mark="'+esc(v)+'">'+(v?'<span class="games-mark">'+esc(v)+'</span>':'')+'</button>').join('')+'</div><p role="alert">'+esc(networkMessage)+'</p>';
   }
-  function spawn(){const n=Math.floor(Math.random()*E.shapes.length);piece={x:3,y:0,shape:E.shapes[n].map(r=>r.slice()),color:n+1};visualPiece={x:piece.x,y:piece.y};if(!E.fits(well,piece)){over=true;stop();}}
+  function spawn(){gesture=null;const n=Math.floor(Math.random()*E.shapes.length);piece={x:3,y:0,shape:E.shapes[n].map(r=>r.slice()),color:n+1};visualPiece={x:piece.x,y:piece.y};if(!E.fits(well,piece)){over=true;stop();}}
   function reset(){stop();points=0;cleared=0;moves=0;over=false;
     if(game==='snake'){snake={size:18,body:[{x:8,y:8},{x:7,y:8},{x:6,y:8}],direction:{x:1,y:0},score:0,over:false};snake.food=E.food(snake.body,18);snake.turned=false;previousBody=null;}
     if(game==='tetris'){well=Array.from({length:20},()=>Array(10).fill(0));spawn();}
@@ -88,13 +88,20 @@
     if(root().querySelector('.games-status')?.textContent!==text)status(text);
   }
   function step(){if(paused||!active()||document.hidden)return;
-    if(game==='snake'){previousBody=snake.body;snakeMovedAt=performance.now();snake=E.snakeStep(snake);snake.turned=false;over=snake.over;}
+    if(game==='snake'){previousBody=snake.body;snakeMovedAt=performance.now();snake=E.snakeStep(snake);
+      // Keep one early corner when two swipes arrive during a single tick.
+      snake.turned=!!snake.pending;
+      if(snake.pending){snake.direction=snake.pending;snake.pending=null;}
+      over=snake.over;}
     else if(game==='tetris')fall();
     if(over){stop();render();return;}draw();timer=setTimeout(step,speed());if(!frame)frame=requestAnimationFrame(animate);
   }
   function fall(){const next={...piece,y:piece.y+1};if(E.fits(well,next))piece=next;else{const locked=E.lock(well,piece);well=locked.board;points+=[0,100,300,500,800][locked.lines];cleared+=locked.lines;spawn();}}
   function control(action){if(paused||over)return;
-    if(game==='snake'){const d={left:{x:-1,y:0},right:{x:1,y:0},up:{x:0,y:-1},down:{x:0,y:1}}[action];if(d&&!snake.turned&&d.x!==-snake.direction.x&&d.y!==-snake.direction.y){snake.direction=d;snake.turned=true;}}
+    if(game==='snake'){const d={left:{x:-1,y:0},right:{x:1,y:0},up:{x:0,y:-1},down:{x:0,y:1}}[action];if(!d||snake.pending)return;
+      if(d.x*snake.direction.x+d.y*snake.direction.y!==0)return;
+      if(snake.turned)snake.pending=d;
+      else{snake.direction=d;snake.turned=true;}}
     else if(game==='tetris'){if(action==='drop'){while(E.fits(well,{...piece,y:piece.y+1})){piece.y++;points++;}fall();}else if(action==='down')fall();else{const next={...piece};if(action==='up')next.shape=E.rotate(piece.shape);else next.x+=action==='left'?-1:action==='right'?1:0;if(E.fits(well,next))piece=next;}draw();}
   }
   async function refresh(){
@@ -124,17 +131,41 @@
     control(a);
   });
   document.addEventListener('pointerdown',e=>{
-    if(!e.target.matches('#atlasGamesRoot canvas')||paused||over||!e.isPrimary)return;
-    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};e.target.setPointerCapture(e.pointerId);
+    if(!e.target.matches('#atlasGamesRoot canvas')||paused||over||!e.isPrimary||e.button!==0)return;
+    const cell=e.target.getBoundingClientRect().width/(game==='snake'?18:10);
+    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,step:Math.max(10,cell*.8),moved:false};
+    e.target.setPointerCapture(e.pointerId);
   });
-  document.addEventListener('pointermove',e=>{
-    if(!gesture||gesture.id!==e.pointerId)return;
-    const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;
-    control(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));
-    gesture.x=e.clientX;gesture.y=e.clientY;gesture.moved=true;
+  function drag(e){
+    const g=gesture;
+    if(!g||g.id!==e.pointerId)return;
+    const dx=e.clientX-g.x,dy=e.clientY-g.y;
+    const horizontal=Math.abs(dx)>Math.abs(dy);
+    const distance=horizontal?dx:dy;
+    if(Math.abs(distance)<g.step)return;
+    const action=horizontal?(dx>0?'right':'left'):(dy>0?'down':'up');
+    if(game==='snake'||action==='up'){
+      if(game==='snake'||g.last!=='up')control(action);
+      g.x=e.clientX;g.y=e.clientY;
+    }else{
+      // Preserve sub-cell movement and stop as soon as a new piece spawns.
+      const cells=Math.trunc(distance/g.step);
+      for(let i=0;i<Math.abs(cells)&&gesture===g;i++)control(action);
+      g.x=horizontal?g.x+cells*g.step:e.clientX;
+      g.y=horizontal?e.clientY:g.y+cells*g.step;
+    }
+    g.last=action;g.moved=true;
+  }
+  document.addEventListener('pointermove',drag);
+  document.addEventListener('pointerup',e=>{
+    if(gesture?.id!==e.pointerId)return;
+    drag(e);
+    if(gesture&&!gesture.moved&&game==='tetris')control('up');
+    gesture=null;
   });
-  document.addEventListener('pointerup',e=>{if(gesture?.id!==e.pointerId)return;if(!gesture.moved&&game==='tetris')control('up');gesture=null;});
-  document.addEventListener('pointercancel',()=>{gesture=null;});
+  for(const type of ['pointercancel','lostpointercapture']){
+    document.addEventListener(type,e=>{if(gesture?.id===e.pointerId)gesture=null;});
+  }
   document.addEventListener('keydown',e=>{if(!active()||!['tetris','snake'].includes(game)||e.target.closest('input,textarea,select,dialog')||e.ctrlKey||e.metaKey||e.altKey)return;const a={KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down'}[e.code]||{arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',arrowdown:'down',s:'down',' ':'drop'}[e.key.toLowerCase()];if(a){e.preventDefault();control(a);}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();if(active())render();}});
   window.addEventListener('atlasPlayerAuthReady',()=>{epoch++;busy=false;matches=[];players=[];selected='';loadedFor=null;if(active()){render();if(mode==='online')refresh();}});

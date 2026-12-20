@@ -56,3 +56,16 @@
  #atlas-page-games .games-board{gap:7px;padding:7px;border-radius:20px}
 }
 @media(prefers-reduced-motion:reduce){#atlas-page-games button{transition:none}#atlas-page-games .games-mark.is-new{animation:none}}
+
+#atlas-page-games .games-touch-tip{display:none}
+@media (pointer:coarse), (max-width:860px), (display-mode:standalone){
+  #atlas-page-games .games-desktop-tip,
+  #atlas-page-games .games-stage--snake .games-pad,
+  #atlas-page-games .games-pad button:not([data-game-action="drop"]){display:none}
+  #atlas-page-games .games-touch-tip{display:inline}
+  #atlas-page-games .games-stage--tetris .games-pad{display:flex;margin-top:6px}
+  #atlas-page-games .games-pad [data-game-action="drop"]{width:min(100%,280px)}
+  #atlas-page-games .games-stage--tetris canvas{width:min(100%,280px,29svh);height:auto;max-height:none}
+  #atlas-page-games .games-stage--snake canvas{width:min(100%,360px,60svh);height:auto;max-height:none}
+  #atlas-page-games canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+}
