@@ -14,27 +14,62 @@
   function status(text){const el=root()?.querySelector('.games-status');if(el)el.textContent=text;}
   function button(action,text,extra=''){return '<button type="button" data-game-action="'+action+'" '+extra+'>'+text+'</button>';}
   function tabs(){return '<nav class="games-tabs" aria-label="игры">'+[['tetris','тетрис'],['snake','змейка'],['puzzle','пятнашки'],['ttt','крестики-нолики'],['chess','шахматы'],['match3','три в ряд'],['word','слово дня']].map(([id,label])=>button('switch',label,'data-game="'+id+'" aria-pressed="'+(game===id)+'"')).join('')+'</nav>';}
+  // Keep the modal as the fallback for iPhones and embedded browsers.
+  function screenToolbar(screen){
+    const toolbar=screen.querySelector('.games-toolbar');
+    const icons={
+      start:'M4 5v6h6 M4 11a8 8 0 1 1 2 7',
+      pause:paused?'M6 3l14 9-14 9z':'M8 5v14M16 5v14',
+      pad:'M8 6h8q4 0 5 6l1 5q0 5-6-1H8q-6 6-6 1l1-5q1-6 5-6z M6 11h4m-2-2v4m7-1h.1m2-2h.1',
+      screen:'M5 5l14 14M19 5L5 19'
+    };
+    toolbar.querySelector('[data-game-action="screen"]').insertAdjacentHTML('beforebegin',
+      button('pad','Кнопки управления','aria-pressed="'+(!screen.classList.contains('swipe-only'))+'"'));
+    for(const item of toolbar.children){
+      const action=item.dataset.gameAction;
+      const label=action==='screen'?'Свернуть':item.textContent;
+      item.setAttribute('aria-label',label);
+      item.title=label;
+      item.innerHTML='<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[action]+'"/></svg>';
+    }
+  }
   function toggleScreen(){
-    const stage=root().querySelector('.games-stage');
-    const dialog=stage.closest('.games-screen');
-    const button=stage.querySelector('[data-game-action="screen"]');
+    const dialog=root().querySelector('.games-screen');
+    const html=document.documentElement;
     if(dialog){
       dialog.close();
-      dialog.replaceWith(stage);
-      button.textContent='На весь экран';
-      button.focus({preventScroll:true});
+      html.classList.remove('atlas-playing');
+      if(dialog.dataset.native && document.fullscreenElement===html)document.exitFullscreen().catch(()=>{});
+      dialog.remove();
+      render();
+      root().querySelector('[data-game-action="screen"]')?.focus({preventScroll:true});
       return;
     }
+    const stage=root().querySelector('.games-stage');
     const screen=document.createElement('dialog');
     screen.className='games-screen';
     screen.setAttribute('aria-label',game==='snake'?'Змейка':'Тетрис');
     screen.addEventListener('cancel',e=>{e.preventDefault();toggleScreen();});
     stage.replaceWith(screen);
     screen.append(stage);
-    button.textContent='Свернуть';
+    screenToolbar(screen);
+    html.classList.add('atlas-playing');
+    // Focus the score on entry, leaving the buttons' focus rings for keyboard navigation.
+    const score=screen.querySelector('.games-status');
+    score.tabIndex=-1;
+    score.autofocus=true;
     screen.showModal();
-    button.focus({preventScroll:true});
+    // A dialog itself cannot be passed to requestFullscreen.
+    if(document.fullscreenEnabled&&!document.fullscreenElement&&html.requestFullscreen){
+      html.requestFullscreen({navigationUI:'hide'}).then(()=>{
+        if(screen.open)screen.dataset.native='true';
+        else if(document.fullscreenElement===html)return document.exitFullscreen();
+      }).catch(()=>{}); // Permission denied: the viewport-sized dialog stays open.
+    }
   }
+  document.addEventListener('fullscreenchange',()=>{
+    if(!document.fullscreenElement&&root()?.querySelector('.games-screen[data-native]'))toggleScreen();
+  });
   function render(){
     if(!root())return;
     window.AtlasDailyGames?.leave();window.AtlasWordGame?.leave();
@@ -49,7 +84,7 @@
     if(game==='ttt')html='<div class="games-toolbar">'+button('ai','против компьютера','aria-pressed="'+(mode==='ai')+'"')+button('online','с игроком','aria-pressed="'+(mode==='online')+'"')+'</div>'+tttHtml();
     const stage='<section class="games-stage games-stage--'+game+'">'+html+'</section>';
     const screen=root().querySelector('.games-screen');
-    if(screen&&['tetris','snake'].includes(game))screen.innerHTML=stage;
+    if(screen&&['tetris','snake'].includes(game)){screen.innerHTML=stage;screenToolbar(screen);}
     else root().innerHTML=tabs()+stage;
     root().querySelectorAll('[data-cell]').forEach((cell,i)=>{if(cell.dataset.mark&&cell.dataset.mark!==oldMarks[i])cell.querySelector('.games-mark')?.classList.add('is-new');});
     if(game==='snake'||game==='tetris')draw();
@@ -118,7 +153,14 @@
       if(snake.pending){snake.direction=snake.pending;snake.pending=null;}
       over=snake.over;}
     else if(game==='tetris')fall();
-    if(over){stop();render();return;}draw();timer=setTimeout(step,speed());if(!frame)frame=requestAnimationFrame(animate);
+    if(over){
+      // Keep the toolbar mounted if a tap is in flight on the last tick.
+      stop();
+      draw();
+      root().querySelector('[data-game-action="pause"]').disabled=true;
+      return;
+    }
+    draw();timer=setTimeout(step,speed());if(!frame)frame=requestAnimationFrame(animate);
   }
   function fall(){const next={...piece,y:piece.y+1};if(E.fits(well,next))piece=next;else{const locked=E.lock(well,piece);well=locked.board;points+=[0,100,300,500,800][locked.lines];cleared+=locked.lines;spawn();}}
   function control(action){if(paused||over)return;
@@ -145,6 +187,11 @@
     if(b.dataset.cell!=null){const i=Number(b.dataset.cell);if(mode==='online'){action('move',i);return;}if(board[i]||E.outcome(board))return;board[i]='X';if(!E.outcome(board)){const move=E.ai(board);if(move>=0)board[move]='O';}render();return;}
     const a=b.dataset.gameAction;
     if(a==='screen'){toggleScreen();return;}
+    if(a==='pad'){
+      const hidden=b.closest('.games-screen').classList.toggle('swipe-only');
+      b.setAttribute('aria-pressed',String(!hidden));
+      return;
+    }
     if(a==='switch'){game=b.dataset.game;networkMessage='';reset();return;}
     if(a==='start'){reset();if(['tetris','snake'].includes(game)){paused=false;render();step();}return;}
     if(a==='pause'){if(over)return;if(paused){paused=false;render();step();}else{stop();render();}return;}

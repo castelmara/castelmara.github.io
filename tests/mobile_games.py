@@ -53,16 +53,29 @@ def check(browser):
         assert page.locator('.games-pad button:visible').count() == buttons
         page.tap('[data-game-action=screen]')
         page.wait_for_selector('dialog[open]')
+        if session and buttons == 5:
+            page.wait_for_function('document.fullscreenElement === document.documentElement')
+        if buttons == 4:
+            assert not page.evaluate('!!document.fullscreenElement')
         for width,height in [(320,568),(844,390),(390,844)]:
             page.set_viewport_size(dict(width=width,height=height))
             page.wait_for_timeout(150)
             box=page.locator('canvas').bounding_box()
             pad=page.locator('.games-pad').bounding_box()
+            frame=page.locator('dialog').bounding_box()
+            assert abs(frame['x'])<1 and abs(frame['y'])<1
+            assert abs(frame['width']-width)<1 and abs(frame['height']-height)<1,frame
             assert abs(box['width']/box['height']-ratio)<0.02
             assert pad['y']+pad['height']<=height+1
             assert box['height']>=min(height*.46,300)
+        page.tap('[data-game-action=pad]')
+        assert not page.locator('.games-pad').is_visible()
+        assert page.locator('canvas').bounding_box()['width'] >= width-1
         page.tap('[data-game-action=pause]')
         page.tap('[data-game-action=pause]')
+        assert not page.locator('.games-pad').is_visible()
+        page.tap('[data-game-action=pad]')
+        assert page.locator('.games-pad').is_visible()
         assert page.locator('dialog[open]').is_visible()
 
     expand(5,0.5)
@@ -89,6 +102,12 @@ def check(browser):
     assert page.evaluate('Math.min(...moves)<=1')
     page.tap('[data-game-action=drop]')
     page.tap('[data-game-action=screen]')
+    page.wait_for_function('!document.fullscreenElement')
+    # iPhone-like fallback without element fullscreen, with a top safe area.
+    page.evaluate('''() => {
+        Object.defineProperty(document,'fullscreenEnabled',{value:false});
+        document.documentElement.style.setProperty('--atlas-top','55px');
+    }''')
     page.tap('[data-game=snake]')
     expand(4,1)
     page.tap('[data-game-action=start]')

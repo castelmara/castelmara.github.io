@@ -45,3 +45,35 @@
     box-shadow: inset 0 2px var(--accent);
   }
 }
+
+/* viewport-fit=cover: keep the notch clear without a white browser strip. */
+:root {
+  --atlas-top: env(safe-area-inset-top, 0px);
+  --atlas-left: env(safe-area-inset-left, 0px);
+  --atlas-right: env(safe-area-inset-right, 0px);
+}
+html[data-atlas-theme=dark], html.atlas-playing {color-scheme:dark}
+html[data-atlas-theme=light]:not(.atlas-playing) {color-scheme:light}
+#atlas-app {
+  padding-top:var(--atlas-top);
+  padding-left:var(--atlas-left);
+  padding-right:var(--atlas-right);
+}
+body #atlas-app .atlas-sidebar {
+  top:var(--atlas-top) !important;
+  height:calc(100dvh - var(--atlas-top)) !important;
+  padding-left:calc(18px + var(--atlas-left));
+  padding-bottom:calc(24px + env(safe-area-inset-bottom));
+}
+body #atlas-lights, body #atlas-chain {top:var(--atlas-top)}
+body #atlas-chain {right:calc(3px + var(--atlas-right))}
+body #atlas-mode-toggle {top:calc(1px + var(--atlas-top));right:calc(43px + var(--atlas-right))}
+body #atlas-mode-box {top:calc(48px + var(--atlas-top));right:calc(12px + var(--atlas-right))}
+/* iOS black-translucent uses white status glyphs even on the light theme. */
+body::before {
+  content:"";position:fixed;inset:0 0 auto;height:var(--atlas-top);
+  background:#090d11;pointer-events:none;z-index:100000;
+}
+@media (display-mode:browser) {
+  html[data-atlas-theme=light] body::before {background:#f2f1ef}
+}
