@@ -30,3 +30,15 @@
 #atlasWordGamesRoot .word-help summary{cursor:pointer;text-align:center}
 #atlasWordGamesRoot .word-help a{color:inherit;text-decoration:underline}
 @media(max-width:560px){#atlasWordGamesRoot .word-board{max-width:360px}#atlasWordGamesRoot .word-row{gap:4px}#atlasWordGamesRoot .word-keyboard button{min-width:0;padding:0 2px}#atlasWordGamesRoot .word-settings{gap:8px}}
+
+@media(max-width:860px),(pointer:coarse),(display-mode:standalone){
+  #atlas-page-games #atlasWordGamesRoot .word-keyboard{
+    width:min( calc(100vw - 12px), 600px);max-width:none;
+    position:relative;left:50%;transform:translateX(-50%);margin:14px 0
+  }
+  #atlasWordGamesRoot .word-keyboard>div{gap:2px;margin:4px 0}
+  #atlas-page-games #atlasWordGamesRoot .word-keyboard button{
+    padding:0;min-height:clamp(50px,6.6svh,62px);
+    font-size:clamp(15px,4.4vw,20px);font-weight:700;line-height:1;letter-spacing:0
+  }
+}
