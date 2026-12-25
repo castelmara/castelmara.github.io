@@ -17425,54 +17425,67 @@ Leon remains in data/leon.js, but now uses the same card/profile engine as every
         <p>эти прекрасные люди работают над пабликом, помогают ему жить, делают визуал, оформление и просто создают красоту для кастельмары.</p>
       </section>
 
-      <div class="foro-hands-grid">
-        <a class="foro-hand-card atlas-search-target"
-           href="https://vk.ru/id436365311"
-           target="_blank"
-           rel="noopener"
-           data-search-title="месяц golden hands castelmara visual public"
-           data-search-keywords="месяц золотые ручки визуал оформление паблик">
-          <div class="foro-hand-photo">
-            <img src="assets/foro/month.webp" alt="месяц" loading="lazy">
-          </div>
-          <div class="foro-hand-copy">
-            <span>визуал / оформление / паблик</span>
-            <h3>месяц</h3>
-            <p>помогает с визуалом и делает всё немного красивее, чем было до этого.</p>
-            <strong>открыть профиль</strong>
-          </div>
-        </a>
-
-        <a class="foro-hand-card atlas-search-target"
+      <div class="foro-help-grid foro-photo-help-grid foro-hands-grid">
+        <a class="foro-help-card foro-photo-card atlas-search-target"
            href="https://vk.ru/tetsuroro"
            target="_blank"
            rel="noopener"
-           data-search-title="рень golden hands castelmara visual public"
+           data-search-title="рень tetsu golden hands castelmara"
            data-search-keywords="рень золотые ручки визуал оформление паблик">
-          <div class="foro-hand-photo">
-            <img src="assets/foro/ren.webp" alt="рень" loading="lazy">
+          <div class="foro-card-photo">
+            <img src="assets/foro/ren.webp" alt="рень" loading="lazy" decoding="async">
           </div>
-          <div class="foro-hand-copy">
-            <span>визуал / оформление / паблик</span>
+          <div class="foro-card-body">
             <h3>рень</h3>
-            <p>держит эстетический фронт и помогает паблику выглядеть так, как ему и положено.</p>
+            <p>визуал / оформление / паблик</p>
             <strong>открыть профиль</strong>
           </div>
         </a>
 
-        <a class="foro-hand-card atlas-search-target"
+        <a class="foro-help-card foro-photo-card atlas-search-target"
            href="https://vk.ru/lmlyd"
            target="_blank"
            rel="noopener"
-           data-search-title="скай 13 лет пошлая golden hands castelmara visual public"
-           data-search-keywords="скай 13 лет пошлая золотые ручки визуал оформление паблик">
-          <div class="foro-hand-photo">
-            <img src="assets/foro/sky.webp" alt="скай 13 лет пошлая" loading="lazy">
+           data-search-title="скай skye golden hands castelmara"
+           data-search-keywords="скай золотые ручки визуал оформление паблик">
+          <div class="foro-card-photo">
+            <img src="assets/foro/sky.webp" alt="скай" loading="lazy" decoding="async">
           </div>
-          <div class="foro-hand-copy">
-            <span>визуал / оформление / паблик</span>
-            <h3>скай 13 лет пошлая</h3>
-            <p>помогает с оформлением, вносит красоту в паблик и не даёт ему быть скучным.</p>
+          <div class="foro-card-body">
+            <h3>скай</h3>
+            <p>визуал / оформление / паблик</p>
+            <strong>открыть профиль</strong>
+          </div>
+        </a>
+
+        <a class="foro-help-card foro-photo-card atlas-search-target"
+           href="https://vk.ru/vlvtnctrn"
+           target="_blank"
+           rel="noopener"
+           data-search-title="вельвет velvetka golden hands castelmara"
+           data-search-keywords="вельвет золотые ручки визуал оформление паблик">
+          <div class="foro-card-photo">
+            <img src="assets/foro/velvet.png" alt="вельвет" loading="lazy" decoding="async">
+          </div>
+          <div class="foro-card-body">
+            <h3>вельвет</h3>
+            <p>визуал / оформление / паблик</p>
+            <strong>открыть профиль</strong>
+          </div>
+        </a>
+
+        <a class="foro-help-card foro-photo-card atlas-search-target"
+           href="https://vk.ru/id543623073"
+           target="_blank"
+           rel="noopener"
+           data-search-title="стар star golden hands castelmara"
+           data-search-keywords="стар золотые ручки визуал оформление паблик">
+          <div class="foro-card-photo">
+            <img src="assets/foro/star.png" alt="стар" loading="lazy" decoding="async">
+          </div>
+          <div class="foro-card-body">
+            <h3>стар</h3>
+            <p>визуал / оформление / паблик</p>
             <strong>открыть профиль</strong>
           </div>
         </a>
@@ -17880,8 +17893,7 @@ Leon remains in data/leon.js, but now uses the same card/profile engine as every
   background: #d9d9d9;
 }
 
-#atlas-app #atlas-page-foro .foro-card-photo img,
-#atlas-app #atlas-page-foro .foro-hand-photo img {
+#atlas-app #atlas-page-foro .foro-card-photo img {
   width: 100%;
   height: 100%;
   display: block;
@@ -17903,16 +17915,6 @@ Leon remains in data/leon.js, but now uses the same card/profile engine as every
   object-position: center 18%;
 }
 
-/* Golden hands cards: keep portrait focus slightly above center as well. */
-#atlas-app #atlas-page-foro .foro-hands-grid .foro-hand-card:nth-child(1) .foro-hand-photo img {
-  object-position: center 28%;
-}
-#atlas-app #atlas-page-foro .foro-hands-grid .foro-hand-card:nth-child(2) .foro-hand-photo img {
-  object-position: center 24%;
-}
-#atlas-app #atlas-page-foro .foro-hands-grid .foro-hand-card:nth-child(3) .foro-hand-photo img {
-  object-position: center 26%;
-}
 
 #atlas-app #atlas-page-foro .foro-card-body {
   padding: 18px 20px 20px;
@@ -17925,130 +17927,6 @@ Leon remains in data/leon.js, but now uses the same card/profile engine as every
   margin-bottom: 12px;
 }
 
-#atlas-app #atlas-page-foro .foro-hands-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-#atlas-app #atlas-page-foro .foro-hand-card {
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--line-soft, #eee4df);
-  border-radius: 24px;
-  background: linear-gradient(180deg, #fff, #fbf8f6);
-  box-shadow: 0 18px 42px rgba(23,23,31,.055);
-  color: inherit;
-  text-decoration: none;
-  transition: transform .24s ease, border-color .24s ease, box-shadow .24s ease;
-}
-
-#atlas-app #atlas-page-foro .foro-hand-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(201,61,61,.24);
-  box-shadow: 0 22px 48px rgba(23,23,31,.08);
-}
-
-#atlas-app #atlas-page-foro .foro-hand-photo {
-  height: 330px;
-  overflow: hidden;
-  background: #d9d9d9;
-}
-
-#atlas-app #atlas-page-foro .foro-hand-copy {
-  padding: 19px 20px 21px;
-}
-
-#atlas-app #atlas-page-foro .foro-hand-copy > span {
-  display: inline-flex;
-  width: fit-content;
-  margin: 0 0 12px;
-  padding: 7px 11px;
-  border-radius: 999px;
-  background: #f7ecec;
-  border: 1px solid rgba(201,61,61,.10);
-  color: var(--accent, #c93d3d);
-  font-size: 10px;
-  line-height: 1;
-  font-weight: 900;
-  letter-spacing: .05em;
-  text-transform: uppercase;
-}
-
-#atlas-app #atlas-page-foro .foro-hand-copy h3 {
-  margin: 0 0 10px;
-  color: var(--ink, #07080d);
-  font-size: 28px;
-  line-height: .95;
-  font-weight: 900;
-  letter-spacing: -.045em;
-  text-transform: lowercase;
-}
-
-#atlas-app #atlas-page-foro .foro-hand-copy p {
-  margin: 0;
-  color: var(--muted, #6f6878);
-  font-size: 13px;
-  line-height: 1.58;
-}
-
-#atlas-app #atlas-page-foro .foro-hand-copy strong {
-  margin-top: 18px;
-  display: inline-flex;
-  color: var(--accent, #c93d3d);
-  font-size: 12px;
-  line-height: 1.2;
-  font-weight: 900;
-  text-transform: lowercase;
-}
-
-#atlas-app[data-theme="dark"] #atlas-page-foro .foro-hand-card {
-  background: linear-gradient(180deg, #121720 0%, #11151b 100%) !important;
-  border-color: rgba(255,255,255,.11) !important;
-  color: #f5f2ef !important;
-  box-shadow: 0 18px 42px rgba(0,0,0,.28) !important;
-}
-
-#atlas-app[data-theme="dark"] #atlas-page-foro .foro-hand-card:hover {
-  border-color: rgba(226,71,71,.28) !important;
-  box-shadow: 0 22px 48px rgba(0,0,0,.36) !important;
-}
-
-#atlas-app[data-theme="dark"] #atlas-page-foro .foro-hand-copy > span {
-  background: rgba(226,71,71,.16) !important;
-  border-color: rgba(226,71,71,.18) !important;
-  color: #ff6b6b !important;
-}
-
-#atlas-app[data-theme="dark"] #atlas-page-foro .foro-hand-copy h3 {
-  color: #f5f2ef !important;
-}
-
-#atlas-app[data-theme="dark"] #atlas-page-foro .foro-hand-copy p {
-  color: #aaa3af !important;
-}
-
-#atlas-app[data-theme="dark"] #atlas-page-foro .foro-hand-copy strong {
-  color: #ff6b6b !important;
-}
-
-@media (max-width: 1180px) {
-  #atlas-app #atlas-page-foro .foro-hands-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  #atlas-app #atlas-page-foro .foro-hand-photo {
-    height: 260px;
-  }
-}
-
-@media (max-width: 860px) {
-  #atlas-app #atlas-page-foro .foro-hands-grid {
-    grid-template-columns: 1fr;
-  }
-  #atlas-app #atlas-page-foro .foro-hand-photo {
-    height: min(86vw, 430px);
-  }
-}
 
 /* DARK THEME */
 #atlas-app[data-theme="dark"] #atlas-page-foro .foro-hero {
@@ -20354,6 +20232,36 @@ html[data-atlas-theme="dark"] #atlas-theme-cursor:not([data-style="classic"]).is
   }
   #atlas-app #atlas-page-foro .foro-photo-help-grid .foro-card-body {
     padding: 20px !important;
+  }
+}
+
+#atlas-app #atlas-page-foro .foro-hands-grid .foro-photo-card:first-child .foro-card-photo img {
+  object-position: 18% 30% !important;
+}
+
+#atlas-app #atlas-page-foro .foro-hands-grid .foro-card-body strong {
+  margin-top: 20px;
+}
+
+@media (max-width: 1180px) {
+  #atlas-app #atlas-page-foro .foro-hands-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: clamp(10px, 2vw, 18px) !important;
+  }
+  #atlas-app #atlas-page-foro .foro-hands-grid .foro-photo-card {
+    display: flex !important;
+    min-height: 0 !important;
+  }
+  #atlas-app #atlas-page-foro .foro-hands-grid .foro-card-photo {
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 4 / 5 !important;
+  }
+  #atlas-app #atlas-page-foro .foro-hands-grid .foro-card-body {
+    padding: clamp(12px, 3vw, 20px) !important;
+  }
+  #atlas-app #atlas-page-foro .foro-hands-grid h3 {
+    font-size: clamp(18px, 4.6vw, 25px);
   }
 }
 </style>
