@@ -20006,7 +20006,10 @@ body:has(#atlas-app[data-theme="dark"]) #atlas-ru-tooltip {
 @media (hover:hover) and (pointer:fine){
   html.atlas-cursor-enabled,
   html.atlas-cursor-enabled body,
-  html.atlas-cursor-enabled body *{cursor:none!important}
+  html.atlas-cursor-enabled body *{cursor:var(--atlas-pointer,none)!important}
+
+  html.atlas-winter-pointer{--atlas-pointer:url("assets/winter/tree-cursor.svg") 4 4, auto}
+  html.atlas-winter-pointer #atlas-theme-cursor{display:none}
 
   /* Native modal dialogs sit above every document z-index. */
   html.atlas-cursor-enabled:has(dialog:modal) body,
@@ -25202,6 +25205,26 @@ html[data-atlas-theme="dark"] #atlasPersonaModal .atlas-persona-nick-wrap>span,h
  let mode=matchMedia('(prefers-reduced-motion: reduce)').matches?'steady':'wave';
  try{const saved=localStorage.getItem(key+'.mode');if(Object.hasOwn(modes,saved))mode=saved}catch{}
  selectMode(mode);
+ if(matchMedia('(hover:hover) and (pointer:fine)').matches){
+   const cursorKey='atlas.winter.cursor';
+   const cursorButton=document.createElement('button');
+   cursorButton.type='button';
+   cursorButton.textContent='Курсор-ёлочка';
+   function showTree(on){
+     document.documentElement.classList.toggle('atlas-winter-pointer',on);
+     cursorButton.setAttribute('aria-pressed',String(on));
+   }
+   let show=true;
+   try{show=localStorage.getItem(cursorKey)!=='off'}catch{}
+   showTree(show);
+   cursorButton.onclick=()=>{
+     const on=cursorButton.getAttribute('aria-pressed')!=='true';
+     showTree(on);
+     try{localStorage.setItem(cursorKey,on?'on':'off')}catch{}
+   };
+   lifetime.signal.addEventListener('abort',()=>showTree(false));
+   box.append(cursorButton);
+ }
  menu(false);
  toggle.onclick=()=>menu(box.hidden);
  document.addEventListener('pointerdown',e=>{if(!box.hidden&&!box.contains(e.target)&&!toggle.contains(e.target))menu(false)},events);

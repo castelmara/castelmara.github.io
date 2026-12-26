@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="44" viewBox="0 0 32 44">
+  <g shape-rendering="crispEdges">
+    <path fill="#5be430" stroke="#176828" stroke-width=".8"
+      d="M4 5h2v2h2v2h2v2h2v2h2v2h2v2h2v2h2v2h2v2h2v2h2v2h2v3h-8v2h2v4h2v4h-2v2h-4v-2h-2v-4h-2v-4h-2v2h-2v2H8v2H4Z"/>
+    <path fill="#40bc14"
+      d="M6 9h2v2h2v2h2v2h2v2h2v2h2v2h2v2h2v2h2v2h2v1h-8v4h2v4h2v4h-4v-4h-2v-4h-2v-2h-2v2h-2v2H8v2H6Z"/>
+  </g>
+  <g stroke="#fff8d7" stroke-width=".45">
+    <g fill="#eb3025">
+      <circle cx="4.6" cy="10.4" r="1.45"/>
+      <circle cx="14.1" cy="13.3" r="1.35"/>
+      <circle cx="9" cy="26" r="1.5"/>
+      <circle cx="27.5" cy="27" r="1.35"/>
+      <circle cx="4.6" cy="37" r="1.4"/>
+    </g>
+    <g fill="#6432a1">
+      <circle cx="9.8" cy="9" r="1.25"/>
+      <circle cx="6" cy="18" r="1.45"/>
+      <circle cx="17.8" cy="20.6" r="1.25"/>
+      <circle cx="18" cy="28" r="1.45"/>
+      <circle cx="6" cy="31.5" r="1.5"/>
+    </g>
+    <g fill="#ffce37">
+      <circle cx="8" cy="13.5" r="1.4"/>
+      <circle cx="16" cy="17" r="1.4"/>
+      <circle cx="4" cy="23" r="1.35"/>
+      <circle cx="14" cy="25" r="1.2"/>
+      <circle cx="10" cy="32.4" r="1.2"/>
+      <circle cx="24" cy="30" r="1.35"/>
+    </g>
+    <g fill="#42cbf4">
+      <circle cx="11" cy="20" r="1.35"/>
+      <circle cx="23.5" cy="23" r="1.4"/>
+      <circle cx="14" cy="30" r="1.35"/>
+    </g>
+  </g>
+  <path fill="#ffc033" stroke="#fff3be" stroke-width=".6" stroke-linejoin="round"
+    d="m3.3.4 1.6 2.1 2.8-.6-1.4 2.4 1.5 2.3-2.7-.5-1.9 2 .1-2.8L.5 4l2.6-.9Z"/>
+</svg>
